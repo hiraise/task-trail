@@ -6,7 +6,7 @@ description: Doing a step of the current TaskTrail stage plan (docs/plans/stage-
 # A plan step
 
 One step — one session, one branch, one PR ([ADR-0032](../../../docs/adr/0032-one-session-plan-steps.md)).
-Rules — [CLAUDE.md](../../../CLAUDE.md); how to read code without filling the context — its
+Rules — [AGENTS.md](../../../AGENTS.md); how to read code without filling the context — its
 "Saving context".
 
 ## 1. Start
@@ -16,7 +16,7 @@ Rules — [CLAUDE.md](../../../CLAUDE.md); how to read code without filling the 
    stages are deleted (ADR-0041).
 2. `git fetch`, then a worktree from the open release branch
    ([ADR-0043](../../../docs/adr/0043-release-branches.md)) — the only one in
-   `git ls-remote --heads origin 'release/*'`; none or several — ask the customer (`/release` opens one):
+   `git ls-remote --heads origin 'release/*'`; none or several — ask the customer (`/skill:release` opens one):
    `git worktree add ../task-trail-<slug> -b <feat|fix|docs>/<slug> origin/release/X.Y.Z`; work there.
 3. Read the stage README, the step file and the ADRs it names — before writing code. The step names
    the files to change: read those parts of them, not the folders around them.
@@ -27,9 +27,9 @@ Rules — [CLAUDE.md](../../../CLAUDE.md); how to read code without filling the 
 1. The work order of a server or web step and the rules for every step — the stage README.
 2. While working, run the narrow check of what you changed: `go test ./internal/<package>/...` in
    `server/` (repository tests are skipped without `TEST_PG_URL`: `scripts/dev.sh server` runs them),
-   `npx vitest run <file>` in `web/`. `scripts/dev.sh check` — at the end, with the output
-   to a file in the scratchpad and `tail -n 30`; on a failure, read only the failed part.
-3. The context grows past ~300k and much is left — commit, write `## Progress` in the step file
+   `npx vitest run <file>` in `web/`. Run `scripts/dev.sh check` at the end with output to
+   `.cache/agent/check.log`; read its end or, on failure, only the failed part.
+3. The context is near its limit and much is left — commit, write `## Progress` in the step file
    (done, left, agreed with the customer), push, and tell the customer the next session continues
    from it.
 
@@ -39,6 +39,6 @@ Rules — [CLAUDE.md](../../../CLAUDE.md); how to read code without filling the 
    README, "Where we are" in the roadmap, what the step file asks for (`docs/design-system.md`, README). The last step of the stage
    also deletes `docs/plans/stage-N/` after moving out what later work needs (ADR-0041).
 2. `scripts/dev.sh check` is green; `scripts/dev.sh up`, `scripts/dev.sh smoke`.
-3. A web step — `/ui-check` with the step file and the paths of its «Stack» scenario; fix the
+3. A web step — `/skill:ui-check` with the step file and the paths of its «Stack» scenario; fix the
    deviations it reports and check again.
-4. The hand-off — the `/pr` skill.
+4. The hand-off — the `/skill:pr` skill.

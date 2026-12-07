@@ -19,7 +19,7 @@ Implemented so far:
 The web client works with this server through the API contract; what comes next — [docs/roadmap.md](../docs/roadmap.md).
 
 Stack — [ADR-0006](../docs/adr/0006-tech-stack.md), code structure —
-[ADR-0007](../docs/adr/0007-server-architecture.md), development process — [CLAUDE.md](../CLAUDE.md).
+[ADR-0007](../docs/adr/0007-server-architecture.md), development process — [AGENTS.md](../AGENTS.md).
 
 ## Running and checks
 

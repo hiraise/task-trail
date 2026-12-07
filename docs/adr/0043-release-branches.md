@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-24
-- **Affects:** `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `ci` and `pr-base` in `scripts/dev.sh`, `.github/dependabot.yml`, `.claude/skills/step/`, `.claude/skills/pr/`, `.claude/skills/merge/`, `.claude/skills/release/`, CLAUDE.md "Branches and PRs", README «Установка на свой сервер» and «Разработка»
+- **Affects:** `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `ci` and `pr-base` in `scripts/dev.sh`, `.github/dependabot.yml`, `.agents/skills/step/`, `.agents/skills/pr/`, `.agents/skills/merge/`, `.agents/skills/release/`, AGENTS.md "Branches and PRs", README «Установка на свой сервер» and «Разработка»
 
 ## Context
 
@@ -22,7 +22,7 @@ wants tasks collected into a release first, so that `main` holds only released c
 - A release branch changes only through PRs with a green «Проверка»: a GitHub ruleset on
   `refs/heads/release/*` requires both, as the branch protection of `main` does.
 - The customer merges PRs into a release branch and into `main`; an agent does so only on request
-  (`/merge`), with a merge commit.
+  (`/skill:merge`), with a merge commit.
 - After the release PR is merged, `release.yml` tags `vX.Y.Z` on its merge commit, publishes the images
   and the GitHub release (ADR-0042); then delete the release branch. Do not push version tags by hand.
 - The release PR description opens the release notes; GitHub appends the list of merged PRs. It names

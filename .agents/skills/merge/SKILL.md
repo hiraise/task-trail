@@ -1,16 +1,13 @@
 ---
 name: merge
 description: Merging a TaskTrail PR at the customer's request («влей», «вливай», «слей», «мержи») — a task PR into its release branch or a release PR into main; green CI, a merge commit, cleanup of the branch and worktree, CI after the merge and, for a release, the published release. Use only when the customer has asked to merge the PR; pass the PR number as the argument. Runs in its own context (ADR-0040).
-context: fork
-agent: general-purpose
-model: sonnet
-background: false
 ---
 
 # Merging a PR
 
-You run in a separate context without the chat ([ADR-0040](../../../docs/adr/0040-agent-context-economy.md)).
-The argument: `$ARGUMENTS` — the PR number. Rules — [CLAUDE.md](../../../CLAUDE.md), "Branches and
+Run this entire procedure in a separate coding subagent or a separate session, without the chat
+([ADR-0040](../../../docs/adr/0040-agent-context-economy.md)). The main session relays its result.
+The argument: `$ARGUMENTS` — the PR number. Rules — [AGENTS.md](../../../AGENTS.md), "Branches and
 PRs": the customer merges PRs; an agent does so only at the customer's request and with green CI.
 Branches — [ADR-0043](../../../docs/adr/0043-release-branches.md): task PRs go into the open
 `release/X.Y.Z`, only a release PR goes into `main`. A Dependabot PR is merged the same way;
@@ -35,13 +32,13 @@ Your last message is the result the main session relays to the customer: write i
    CI and merge it as in section 2, then come back to the release PR.
 5. `scripts/dev.sh ci <N>` — it waits for CI and prints one line per check. A green «Проверка» on
    the latest commit is required. Failed — stop and return the failure from the output: the fix is
-   made in the PR's branch by the main session (the `/pr` skill, section 4).
+   made in the PR's branch by the main session (the `/skill:pr` skill, section 4).
 
 ## 2. Merging
 
 `gh pr merge <N> --merge` — a regular merge commit, like all PRs of the project: the branch commits
 stay in history with their messages. No squash, no rebase. Permissions do not allow it — return
-the command `! gh pr merge <N> --merge` for the customer.
+the command `gh pr merge <N> --merge` for the customer.
 
 ## 3. Cleanup
 
@@ -63,8 +60,8 @@ the command `! gh pr merge <N> --merge` for the customer.
    commit. Failed — say so: it is fixed in a separate PR into the release branch.
 2. A release PR: the workflow `release.yml` tags `vX.Y.Z` and publishes the images and the GitHub
    release. Its run: `gh run list --workflow release.yml --limit 3 --json databaseId,headBranch`,
-   the one with the release branch; `gh run watch <id> --exit-status --interval 20 >/dev/null`.
-   Failed — `gh run view <id> --log-failed | tail -n 40`, return the error. Green —
-   `gh release view vX.Y.Z --json url`.
+   the one with the release branch; run `gh run watch <id> --exit-status --interval 20` in the
+   background with `run_in_background: true`. Failed — `gh run view <id> --log-failed` and read the
+   error. Green — `gh release view vX.Y.Z --json url`.
 3. The result, in Russian: the PR is merged (the merge commit), what was cleaned up, the CI result;
    for a release — the tag and the link to the GitHub release.

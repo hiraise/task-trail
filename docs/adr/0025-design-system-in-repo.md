@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-22
-- **Affects:** `docs/design-system.md`, CLAUDE.md "Where things are", `docs/roadmap.md`, `web/src/styles/`, shared components `web/src/presentation/shared/`
+- **Affects:** `docs/design-system.md`, AGENTS.md "Where things are", `docs/roadmap.md`, `web/src/styles/`, shared components `web/src/presentation/shared/`
 
 ## Context
 

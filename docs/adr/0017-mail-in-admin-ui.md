@@ -7,7 +7,7 @@
 
 ## Context
 
-External services are opt-in (principle 2 in [CLAUDE.md](../../CLAUDE.md)), and settings are
+External services are opt-in (principle 2 in [AGENTS.md](../../AGENTS.md)), and settings are
 in the UI ([ADR-0015](0015-settings-in-admin-ui.md)). It differs from ADR-0012 in that SMTP
 is set by the administrator, not by the environment.
 

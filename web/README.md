@@ -9,7 +9,7 @@ the admin section.
 | ![Login on desktop](./docs/images/login-desktop.png) | ![Login on phone](./docs/images/login-mobile.png) |
 
 Stack — [ADR-0006](../docs/adr/0006-tech-stack.md), code structure rules —
-[ADR-0008](../docs/adr/0008-web-architecture.md), development process — [CLAUDE.md](../CLAUDE.md).
+[ADR-0008](../docs/adr/0008-web-architecture.md), development process — [AGENTS.md](../AGENTS.md).
 
 ## Running
 

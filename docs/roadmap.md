@@ -1,7 +1,7 @@
 # Roadmap
 
 For agents: where the project is and where it goes, in brief. Decisions live in ADRs, working rules —
-in [CLAUDE.md](../CLAUDE.md), step-by-step plans — in `docs/plans/`
+in [AGENTS.md](../AGENTS.md), step-by-step plans — in `docs/plans/`
 ([ADR-0031](adr/0031-english-agent-docs-and-stage-plans.md)). The PR that finishes a step updates
 "Where we are".
 
@@ -30,7 +30,7 @@ in [CLAUDE.md](../CLAUDE.md), step-by-step plans — in `docs/plans/`
 - **Local stack** — `scripts/dev.sh up` (README, «Локальный стенд»): the server, the web, PostgreSQL
   and Mailpit; the first `up` creates an administrator and connects mail.
 - **Design** of new screens — `docs/design-system.md` and a mockup approved by the customer
-  ([ADR-0025](adr/0025-design-system-in-repo.md)); screens drawn earlier — Figma (file key in CLAUDE.md).
+  ([ADR-0025](adr/0025-design-system-in-repo.md)); screens drawn earlier — Figma (file key in AGENTS.md).
 
 ## Stages
 

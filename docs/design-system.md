@@ -20,7 +20,7 @@ Mockups of stage 3 screens (priority, due date, labels, subtasks, attachments, n
 mentions) — the canvas [«TaskTrail — этап 3»](https://claude.ai/artifact/HxcqoKqupKL65NSs5nTPMC);
 artboard titles start with a letter, «the stage 3 canvas, artboard B» below refers to them.
 
-Existing screens are drawn in Figma (the file is in [CLAUDE.md](../CLAUDE.md)). It is a reference
+Existing screens are drawn in Figma (the file is in [AGENTS.md](../AGENTS.md)). It is a reference
 for them, not a place for new mockups.
 
 ## Tokens
