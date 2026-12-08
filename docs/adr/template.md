@@ -1,6 +1,6 @@
 # How to write an ADR
 
-When an ADR is needed and when a rule goes into a code comment instead — [CLAUDE.md](../../CLAUDE.md),
+When an ADR is needed and when a rule goes into a code comment instead — [AGENTS.md](../../AGENTS.md),
 "When an ADR is needed". ADRs are read mostly by agents, in every task that falls under the ADR's
 "Affects". So an ADR is short and checkable.
 

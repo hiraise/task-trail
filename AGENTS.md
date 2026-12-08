@@ -1,9 +1,9 @@
 # TaskTrail — working rules
 
 TaskTrail is an open self-hosted task tracker for small teams that works without lengthy setup.
-Server — Go (`server/`), web client — React and TypeScript (`web/`). The project is built by AI agents
-(Claude): an agent writes and reviews the code; the project owner is the customer, who sets tasks
-and accepts the results. The rules below are mandatory: they keep the project context under control.
+Server — Go (`server/`), web client — React and TypeScript (`web/`). The project is built by AI agents:
+an agent writes and reviews the code; the project owner is the customer, who sets tasks and accepts
+the results. The rules below are mandatory: they keep the project context under control.
 
 ## Principles
 
@@ -32,8 +32,12 @@ Only the customer can change the principles, and only with a new ADR.
 | Server design | [ADR-0007](docs/adr/0007-server-architecture.md), environment variables — `server/README.md` | agents |
 | Web client design | [ADR-0008](docs/adr/0008-web-architecture.md) | agents |
 | Design | `docs/design-system.md`: tokens, layout, components; a new screen needs a mockup approved by the customer ([ADR-0025](docs/adr/0025-design-system-in-repo.md)). Screens drawn earlier — Figma, file `UXrW16oivWuiKjTmVJgXcT` (393, 768 and 1200+ px), not extended | agents |
-| Working rules | `CLAUDE.md` | agents |
-| Repeatable procedures: a plan step (`/step`), checking screens (`/ui-check`), handing over a task (`/pr`), merging a PR (`/merge`), opening and shipping a release (`/release`), planning a stage (`/plan-stage`) | `.claude/skills/` | agents |
+| Working rules | `AGENTS.md` | agents |
+| Repeatable procedures: a plan step (`/skill:step`), checking screens (`/skill:ui-check`), handing over a task (`/skill:pr`), merging a PR (`/skill:merge`), opening and shipping a release (`/skill:release`), planning a stage (`/skill:plan-stage`) | `.agents/skills/` | agents |
+
+Shared configuration uses the cross-tool `AGENTS.md` and Agent Skills formats. Each skill lives in
+`.agents/skills/<name>/SKILL.md` with YAML `name` and `description`; do not add tool-specific copies
+or frontmatter. Kimi Code invokes these skills as `/skill:<name>`.
 
 - No specific task from the customer — start with `docs/roadmap.md`: it links to the current stage
   plan, and the plan names the next step.
@@ -50,15 +54,16 @@ Only the customer can change the principles, and only with a new ADR.
 Every request re-reads the whole session: a long tool output is paid for again on every later step
 ([ADR-0040](docs/adr/0040-agent-context-economy.md)).
 
-- Read the function, not the file: `grep -n` or `git grep -n`, then a line range (`sed -n 'a,bp'`).
-  No dumps of folders (`for f in …; do cat`, unfiltered `find`); a list — `git ls-files <dir>`.
+- Read the function, not the file: search with `Grep` or `git grep -n`, then read a line range with
+  `Read`. No dumps of folders; list files with `Glob` or `git ls-files <dir>`.
   `api/openapi.yaml` — by the section of a path or a schema.
-- A question about many files that needs a conclusion, not the text — an `Explore` subagent with
-  a brief. A subagent starts fresh; a fork copies the whole session — fork only a small one.
-- Long output goes to a file in the scratchpad; read its tail or the failed part.
+- A question about many files that needs a conclusion, not the text — an `explore` subagent with
+  a self-contained brief. A subagent starts fresh; do not copy the working session into it.
+- Long output goes to a file under `.cache/agent/`; read its end or the failed part.
 - Wait in the background: `run_in_background` for CI (`scripts/dev.sh ci`) and other long commands;
   never poll with `sleep`.
-- Screens are checked by `/ui-check` in its own context; `/merge` runs in its own context too.
+- Screens are checked by `/skill:ui-check` in a fresh subagent or session; `/skill:merge` runs in
+  its own context too.
 
 ## When an ADR is needed
 
@@ -115,14 +120,14 @@ in an ADR, and the README links to it.
   needed.
 - The local stack — `scripts/dev.sh up|smoke|down|reset|logs`; what runs there and how to sign in —
   README, «Локальный стенд». After `up`, run `smoke`.
-- AI review (the `/code-review` skill) is started by the customer when they see fit; the agent does
-  not start it when handing over a task.
+- AI review is started by the customer when they see fit; the agent does not start it when handing
+  over a task.
 
 ## Branches and PRs
 
 - Work goes through releases ([ADR-0043](docs/adr/0043-release-branches.md)): each task gets its own
   branch from a fresh `origin/release/X.Y.Z` — the open release branch — and its PR targets that
-  branch; a release reaches `main` with `/release`, and the merge tags `vX.Y.Z`. No open release
+  branch; a release reaches `main` with `/skill:release`, and the merge tags `vX.Y.Z`. No open release
   branch, or several — ask the customer. A parallel session works in a separate worktree:
   `git fetch`, then `git worktree add ../task-trail-<task> -b <branch> origin/release/X.Y.Z`.
 - A plan step fits one agent session and gets its own branch and PR; a session starts from
@@ -138,6 +143,6 @@ in an ADR, and the README links to it.
   of `scripts/dev.sh check`. Open the PR only after the customer says yes.
 - Changes reach a release branch and `main` only through a PR (`gh pr create`); `main` accepts only
   release PRs. The customer merges PRs; the agent merges only when asked and with green CI,
-  following the `/merge` skill.
+  following the `/skill:merge` skill.
 - Read CI results briefly: `gh pr checks`, on failure — `gh run view <id> --log-failed`. Repeat
   the failed step locally with the same `scripts/dev.sh` command; do not download the full log.

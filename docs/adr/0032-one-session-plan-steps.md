@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-23
-- **Affects:** step files and the step table in `docs/plans/stage-N/`, `CLAUDE.md` "Branches and PRs", `.claude/skills/pr/`
+- **Affects:** step files and the step table in `docs/plans/stage-N/`, `AGENTS.md` "Branches and PRs", `.agents/skills/pr/`
 
 ## Context
 
@@ -14,7 +14,7 @@ the context (`/clear`) between sessions.
 
 - Size a step for one agent session: one layer or one screen. Split a step that needs a server
   part and a web part into two steps: first the server with the contract, then the web.
-- Do not split below one layer: each session pays again for reading `CLAUDE.md`, the stage
+- Do not split below one layer: each session pays again for reading `AGENTS.md`, the stage
   `README.md` and the ADRs.
 - One step goes in one branch and one PR. The contract, the server and the regenerated web types
   (`npm run api:types`) go in the same PR ([ADR-0005](0005-monorepo-api-contract.md)). A server

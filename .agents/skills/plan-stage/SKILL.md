@@ -19,10 +19,10 @@ stage's plan in `docs/plans/`. Read it for its form, not its content.
 
 ## 2. Research without filling the context
 
-1. Map the code with `Explore` subagents started in parallel, one per area (a server module, a web
+1. Map the code with `explore` subagents started in parallel, one per area (a server module, a web
    feature, the stack and checks). Give each a brief: what the stage changes there, which answer is
    needed (files, types, functions, patterns to copy) — a summary, not file contents.
-2. No forks for research: a fork copies the whole session.
+2. Each subagent starts with a fresh context and a self-contained brief.
 
 ## 3. The plan
 
@@ -41,6 +41,6 @@ stage's plan in `docs/plans/`. Read it for its form, not its content.
 
 ## 4. Check and hand over
 
-1. Check every step file against the code with `Explore` subagents (one per few steps): every named
+1. Check every step file against the code with `explore` subagents (one per few steps): every named
    file, function and signature exists or is marked *(new)*. Fix what they report.
-2. `docs/roadmap.md` links the plan; the `/pr` skill.
+2. `docs/roadmap.md` links the plan; the `/skill:pr` skill.

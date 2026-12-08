@@ -17,7 +17,7 @@ customer in Russian.
 2. `git fetch`; the tag `vX.Y.Z` and the branch `release/X.Y.Z` do not exist yet. Then
    `git push origin origin/main:refs/heads/release/X.Y.Z`.
 3. Another release branch is open — two are open now, and a step asks the customer which one to use.
-   After the patch release ships, the other branch takes `main` through `/merge` (its section 1).
+   After the patch release ships, the other branch takes `main` through `/skill:merge` (its section 1).
 4. Tell the customer: the branch is open, task PRs now target it.
 
 ## Shipping a release
@@ -29,7 +29,7 @@ customer in Russian.
    `git diff --stat origin/main...origin/release/X.Y.Z -- server/migrations deploy/compose.yaml server/README.md`:
    new migrations and whether the previous version still runs on the migrated database, changes of
    `deploy/compose.yaml`, new required environment variables.
-3. Write the release PR description in English to a file in the scratchpad — it opens the release
+3. Write the release PR description in English to `.cache/agent/release-pr.md` — it opens the release
    notes, GitHub appends the merged PRs:
 
    ```markdown
@@ -39,12 +39,10 @@ customer in Russian.
 
    - <migrations; whether the previous version runs on the migrated database — or "No migrations.">
    - <changes of deploy/compose.yaml and new required variables — or "No changes to deploy/compose.yaml or the environment.">
-
-   🤖 Generated with [Claude Code](https://claude.com/claude-code)
    ```
 
 4. Show the customer: the version, what goes in, the notes. After «да» —
-   `gh pr create --base main --head release/X.Y.Z --title "Release X.Y.Z" --body-file <file>`, then
+   `gh pr create --base main --head release/X.Y.Z --title "Release X.Y.Z" --body-file .cache/agent/release-pr.md`, then
    `scripts/dev.sh ci <N>` with `run_in_background: true`.
-5. Give the customer the PR link and the CI result. The customer merges it, or asks for `/merge <N>`:
+5. Give the customer the PR link and the CI result. The customer merges it, or asks for `/skill:merge <N>`:
    after the merge `release.yml` tags `vX.Y.Z` and publishes the images and the GitHub release.

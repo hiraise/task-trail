@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-22
-- **Affects:** `CLAUDE.md`, `docs/adr/`, `docs/roadmap.md`, `docs/plans/`, `docs/design-system.md`, `.claude/skills/`, `server/README.md`, `web/README.md`, code comments and developer-facing strings in `server/`, `web/`, `scripts/`, commit messages and PRs, ADR and comment-language checks in `scripts/rules.mjs`
+- **Affects:** `AGENTS.md`, `docs/adr/`, `docs/roadmap.md`, `docs/plans/`, `docs/design-system.md`, `.agents/skills/`, `server/README.md`, `web/README.md`, code comments and developer-facing strings in `server/`, `web/`, `scripts/`, commit messages and PRs, ADR and comment-language checks in `scripts/rules.mjs`
 
 ## Context
 
@@ -12,8 +12,8 @@ an agent implementing a step needs only that step.
 
 ## Decision
 
-- Write in English: `CLAUDE.md`, ADRs, `docs/roadmap.md`, `docs/plans/`, `docs/design-system.md`,
-  skills in `.claude/skills/`, `server/README.md`, `web/README.md`, code comments, commit messages,
+- Write in English: `AGENTS.md`, ADRs, `docs/roadmap.md`, `docs/plans/`, `docs/design-system.md`,
+  skills in `.agents/skills/`, `server/README.md`, `web/README.md`, code comments, commit messages,
   PR titles and descriptions.
 - Write developer-facing strings in English: logs, the API error `message`, output of `scripts/`.
 - Keep in Russian everything people use: the root `README.md` (what TaskTrail is, how to run it,
@@ -26,7 +26,7 @@ an agent implementing a step needs only that step.
   - `README.md` — goal, step order, rules shared by all steps, status of each step;
   - one file per step, `NN-slug.md` — ADRs to read, design frames, a checklist per layer,
     done criteria, what to show the customer.
-- An agent implementing a step reads `CLAUDE.md`, the stage `README.md` and its step file. Each step
+- An agent implementing a step reads `AGENTS.md`, the stage `README.md` and its step file. Each step
   file must be enough on its own, together with the ADRs it names.
 - Finished a step: mark it done in the stage `README.md` in the same PR and update
   "Where we are" in the roadmap. Plans of finished steps stay as history; decisions live in ADRs. *(Replaced by

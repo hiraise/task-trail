@@ -133,7 +133,7 @@ function checkAdrNumbers() {
 }
 
 // Relative links in Markdown lead to repository files and folders with exact case
-// (CLAUDE.md, "Where things are"): CI on Linux is case-sensitive, macOS is not.
+// (AGENTS.md, "Where things are"): CI on Linux is case-sensitive, macOS is not.
 function checkLinks() {
   const withoutCode = (text) =>
     text.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, "").replace(/`[^`\n]*`/g, "");

@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-24
-- **Affects:** `docs/plans/`, `docs/roadmap.md`, `docs/design-system.md`, `.claude/skills/step/`, `.claude/skills/plan-stage/`
+- **Affects:** `docs/plans/`, `docs/roadmap.md`, `docs/design-system.md`, `.agents/skills/step/`, `.agents/skills/plan-stage/`
 - **Supersedes:** the bullet "Plans of finished steps stay as history" of [ADR-0031](0031-english-agent-docs-and-stage-plans.md)
 
 ## Context
