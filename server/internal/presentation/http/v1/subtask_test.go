@@ -98,6 +98,13 @@ func TestSubtaskRules(t *testing.T) {
 		http.StatusConflict, "TASK_ARCHIVED")
 	apitest.RequireError(t, s.Do(http.MethodPatch, "/v1/tasks/"+alone.ID+"/parent", map[string]any{"parentId": parent.ID}),
 		http.StatusConflict, "TASK_ARCHIVED")
+
+	setArchived[task](t, s, "/v1/tasks/"+parent.ID, false)
+	changeTask(t, s, "/v1/tasks/"+parent.ID+"/status", map[string]any{"statusId": "done"})
+	apitest.RequireError(t, s.Do(http.MethodPost, "/v1/tasks", map[string]any{"projectId": design, "name": "Ещё", "parentId": parent.ID}),
+		http.StatusConflict, "TASK_RESOLVED")
+	apitest.RequireError(t, s.Do(http.MethodPatch, "/v1/tasks/"+alone.ID+"/parent", map[string]any{"parentId": parent.ID}),
+		http.StatusConflict, "TASK_RESOLVED")
 	requireEvents(t, s, alone.ID, "created by admin@example.com")
 }
 

@@ -117,7 +117,7 @@ type UpdateTaskService struct {
 
 func (s *UpdateTaskService) Execute(ctx context.Context, userID, taskID string, changes dto.TaskChanges) (*entity.Task, error) {
 	e := s.editor
-	return e.edit(ctx, userID, taskID, nil, func(_ context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
+	return e.edit(ctx, userID, taskID, nil, false, func(_ context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
 		name, description := task.Name, task.Description
 		if changes.Name != nil {
 			task.Rename(*changes.Name, now)
@@ -138,12 +138,15 @@ type ChangeStatusService struct {
 
 func (s *ChangeStatusService) Execute(ctx context.Context, userID, taskID string, status entity.TaskStatus) (*entity.Task, error) {
 	e := s.editor
-	return e.edit(ctx, userID, taskID, nil, func(ctx context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
+	return e.edit(ctx, userID, taskID, nil, true, func(ctx context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
 		from := task.Status
-		task.ChangeStatus(status, now)
 		if from == status {
 			return nil, nil
 		}
+		if from.IsResolved() && status.IsResolved() {
+			return nil, task.RequireUnresolved()
+		}
+		task.ChangeStatus(status, now)
 		actor := entity.UserID(userID)
 		notifications := e.notifyEach(task, entity.TaskRecipients(task, actor), actor, entity.NotifyStatusChanged, now,
 			func(n *entity.Notification) { n.FromStatus, n.ToStatus = &from, &status })
@@ -161,7 +164,7 @@ type ChangePriorityService struct {
 
 func (s *ChangePriorityService) Execute(ctx context.Context, userID, taskID string, priority entity.TaskPriority) (*entity.Task, error) {
 	e := s.editor
-	return e.edit(ctx, userID, taskID, nil, func(_ context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
+	return e.edit(ctx, userID, taskID, nil, false, func(_ context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
 		from := task.Priority
 		if from == priority {
 			return nil, nil
@@ -178,7 +181,7 @@ type ChangeDueDateService struct {
 
 func (s *ChangeDueDateService) Execute(ctx context.Context, userID, taskID string, date *time.Time) (*entity.Task, error) {
 	e := s.editor
-	return e.edit(ctx, userID, taskID, nil, func(_ context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
+	return e.edit(ctx, userID, taskID, nil, false, func(_ context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
 		from := task.DueDate
 		if entity.SameDueDate(from, date) {
 			return nil, nil
@@ -195,7 +198,7 @@ type ChangeAssigneeService struct {
 
 func (s *ChangeAssigneeService) Execute(ctx context.Context, userID, taskID string, assigneeID *string) (*entity.Task, error) {
 	e := s.editor
-	return e.edit(ctx, userID, taskID, nil, func(ctx context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
+	return e.edit(ctx, userID, taskID, nil, false, func(ctx context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
 		assignee, err := e.assignee(ctx, task.ProjectID, assigneeID)
 		if err != nil {
 			return nil, err
@@ -226,7 +229,7 @@ type MoveTaskService struct {
 func (s *MoveTaskService) Execute(ctx context.Context, userID, taskID, projectID string) (*entity.Task, error) {
 	e := s.editor
 	target := entity.ProjectID(projectID)
-	return e.edit(ctx, userID, taskID, []entity.ProjectID{target}, func(ctx context.Context, task *entity.Task, projects map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
+	return e.edit(ctx, userID, taskID, []entity.ProjectID{target}, false, func(ctx context.Context, task *entity.Task, projects map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
 		if task.ProjectID == target {
 			return nil, nil
 		}
@@ -289,7 +292,7 @@ type SetLabelsService struct {
 
 func (s *SetLabelsService) Execute(ctx context.Context, userID, taskID string, ids []string) (*entity.Task, error) {
 	e := s.editor
-	return e.edit(ctx, userID, taskID, nil, func(ctx context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
+	return e.edit(ctx, userID, taskID, nil, false, func(ctx context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
 		labelIDs := make([]entity.LabelID, len(ids))
 		for i, id := range ids {
 			labelIDs[i] = entity.LabelID(id)

@@ -232,6 +232,17 @@ func TestFeedAccessAndArchive(t *testing.T) {
 	}
 
 	login(t, s, "admin@example.com", password)
+	changeTask(t, s, path+"/status", map[string]any{"statusId": "done"})
+	resolvedComment := writeComment(t, s, button.ID, "Обсуждаем решённую")
+	resolvedPath := path + "/comments/" + resolvedComment.ID
+	rec := s.Do(http.MethodPatch, resolvedPath, map[string]string{"text": "Исправлено"})
+	apitest.RequireStatus(t, rec, http.StatusOK)
+	apitest.RequireStatus(t, s.Do(http.MethodDelete, resolvedPath, nil), http.StatusNoContent)
+	if texts := commentTexts(t, s, button.ID); !slices.Equal(texts, []string{"Привет"}) {
+		t.Fatalf("comments on a resolved task: %q", texts)
+	}
+	changeTask(t, s, path+"/status", map[string]any{"statusId": "open"})
+
 	readOnly := func(code string) {
 		t.Helper()
 		apitest.RequireError(t, s.Do(http.MethodPost, path+"/comments", map[string]string{"text": "Ещё"}), http.StatusConflict, code)
@@ -313,10 +324,19 @@ func TestTaskEvents(t *testing.T) {
 	setArchived[task](t, s, path, false)
 	expect("restored by " + admin)
 
+	s.Clock.Advance(time.Minute)
+	changeTask(t, s, path+"/status", map[string]any{"statusId": "done"})
+	expect("status_changed by " + admin + " in_progress→done")
+	s.Clock.Advance(time.Minute)
+	changeTask(t, s, path+"/status", map[string]any{"statusId": "open"})
+	expect("status_changed by " + admin + " done→open")
+
 	rec = s.Do(http.MethodGet, path+"/events", nil)
 	apitest.RequireStatus(t, rec, http.StatusOK)
-	if latest := apitest.Decode[[]taskEvent](t, rec)[0]; latest.CreatedAt != "2026-10-21T12:08:00Z" {
-		t.Fatalf("event time: %+v", latest)
+	latest := apitest.Decode[[]taskEvent](t, rec)[0]
+	if latest.CreatedAt != "2026-10-21T12:10:00Z" || latest.Actor.Email != admin ||
+		latest.FromStatusID == nil || *latest.FromStatusID != "done" || latest.ToStatusID == nil || *latest.ToStatusID != "open" {
+		t.Fatalf("reopen event: %+v", latest)
 	}
 }
 

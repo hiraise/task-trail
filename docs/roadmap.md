@@ -16,8 +16,8 @@ in [AGENTS.md](../AGENTS.md), step-by-step plans — in `docs/plans/`
   ([ADR-0038](adr/0038-notifications.md)), mentions in comments with member suggestions after «@»
   ([ADR-0039](adr/0039-comment-mentions.md)). Plans of finished stages are deleted
   ([ADR-0041](adr/0041-delete-finished-stage-plans.md)).
-  Next — [stage 4](plans/stage-4/README.md), step 01: the resolved-task contract and server guard.
-  Step 00 is done (2026-12-09): the mockups are approved and ADR-0044…0047 are accepted.
+  Next — [stage 4](plans/stage-4/README.md), step 02: the resolved-task detail UI, comments and reopen feed.
+  Step 01 is done (2026-12-09): the resolved-task contract and transactional server guard are covered by tests.
 - **Server** (`server/`) implements the whole API contract `api/openapi.yaml` (conventions —
   [ADR-0018](adr/0018-api-conventions.md)): sign-in, the first account and invitations, password
   reset; users and files; projects with keys and members; fixed statuses and tasks with keys;
@@ -47,7 +47,7 @@ in [AGENTS.md](../AGENTS.md), step-by-step plans — in `docs/plans/`
    of all screens first (step 0, ADR-0025).
 5. **Stage 4 — in progress for release 1.0.2.** Resolved-task workflow, UI and notification fixes,
    labels at creation, dark theme and open-board SSE. The [plan](plans/stage-4/README.md) has approved
-   mockups and accepted ADR-0044…0047; step 01 is next.
+   mockups and accepted ADR-0044…0047; step 02 is next.
 
 There is no mobile app; the web client is adaptive. Also planned:
 

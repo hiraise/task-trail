@@ -180,6 +180,13 @@ func TestAttachmentsArchiveMoveDelete(t *testing.T) {
 	notes := upload(t, s, button.ID, "notes.txt", []byte("hello"))
 	taskPath := "/v1/tasks/" + button.ID
 
+	changeTask(t, s, taskPath+"/status", map[string]any{"statusId": "done"})
+	apitest.RequireError(t, s.Do(http.MethodPost, taskPath+"/attachments", attachmentFile("a.txt", []byte("a"))), http.StatusConflict, "TASK_RESOLVED")
+	apitest.RequireError(t, s.Do(http.MethodDelete, taskPath+"/attachments/"+notes.ID, nil), http.StatusConflict, "TASK_RESOLVED")
+	requireIDs(t, listAttachments(t, s, button.ID), notes.ID)
+	apitest.RequireStatus(t, s.Do(http.MethodGet, "/v1/files/"+notes.ID, nil), http.StatusOK)
+	changeTask(t, s, taskPath+"/status", map[string]any{"statusId": "open"})
+
 	setArchived[task](t, s, taskPath, true)
 	apitest.RequireError(t, s.Do(http.MethodPost, taskPath+"/attachments", attachmentFile("a.txt", []byte("a"))), http.StatusConflict, "TASK_ARCHIVED")
 	apitest.RequireError(t, s.Do(http.MethodDelete, taskPath+"/attachments/"+notes.ID, nil), http.StatusConflict, "TASK_ARCHIVED")

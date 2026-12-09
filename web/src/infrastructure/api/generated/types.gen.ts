@@ -25,7 +25,7 @@ export type Password = string;
 
 export type Username = string;
 
-export type ErrorCode = 'UNAUTHENTICATED' | 'INVALID_CREDENTIALS' | 'FORBIDDEN' | 'NOT_FOUND' | 'VALIDATION_FAILED' | 'REGISTRATION_CLOSED' | 'WRONG_PASSWORD' | 'PASSWORD_SAME_AS_OLD' | 'LINK_INVALID' | 'INVITATION_ACCEPTED' | 'ASSIGNEE_NOT_MEMBER' | 'OWNER_CANNOT_LEAVE' | 'LAST_ADMIN' | 'PROJECT_KEY_TAKEN' | 'TASK_ARCHIVED' | 'PROJECT_ARCHIVED' | 'TASK_PARENT_INVALID' | 'COMMENT_EDIT_EXPIRED' | 'BOARD_PROJECT_UNAVAILABLE' | 'BOARD_MEMBER_UNAVAILABLE' | 'LABEL_NAME_TAKEN' | 'LABEL_UNAVAILABLE' | 'FILE_TOO_LARGE' | 'FILE_TYPE_NOT_ALLOWED' | 'MAIL_DISABLED' | 'MAIL_SEND_FAILED' | 'MAIL_CONNECTION_FAILED' | 'SECRET_REQUIRED' | 'INTERNAL';
+export type ErrorCode = 'UNAUTHENTICATED' | 'INVALID_CREDENTIALS' | 'FORBIDDEN' | 'NOT_FOUND' | 'VALIDATION_FAILED' | 'REGISTRATION_CLOSED' | 'WRONG_PASSWORD' | 'PASSWORD_SAME_AS_OLD' | 'LINK_INVALID' | 'INVITATION_ACCEPTED' | 'ASSIGNEE_NOT_MEMBER' | 'OWNER_CANNOT_LEAVE' | 'LAST_ADMIN' | 'PROJECT_KEY_TAKEN' | 'TASK_ARCHIVED' | 'TASK_RESOLVED' | 'PROJECT_ARCHIVED' | 'TASK_PARENT_INVALID' | 'COMMENT_EDIT_EXPIRED' | 'BOARD_PROJECT_UNAVAILABLE' | 'BOARD_MEMBER_UNAVAILABLE' | 'LABEL_NAME_TAKEN' | 'LABEL_UNAVAILABLE' | 'FILE_TOO_LARGE' | 'FILE_TYPE_NOT_ALLOWED' | 'MAIL_DISABLED' | 'MAIL_SEND_FAILED' | 'MAIL_CONNECTION_FAILED' | 'SECRET_REQUIRED' | 'INTERNAL';
 
 export type ApiError = {
     code: ErrorCode;
@@ -2017,7 +2017,7 @@ export type CreateTaskErrors = {
      */
     404: ApiError;
     /**
-     * `PROJECT_ARCHIVED` — the project is archived; `TASK_ARCHIVED` — the parent is archived
+     * `PROJECT_ARCHIVED` — the project is archived; `TASK_ARCHIVED` — the parent is archived; `TASK_RESOLVED` — the parent is resolved
      */
     409: ApiError;
     /**
@@ -2134,7 +2134,7 @@ export type UpdateTaskErrors = {
      */
     404: ApiError;
     /**
-     * `TASK_ARCHIVED` — the task is archived; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027)
+     * `TASK_ARCHIVED` — the task or parent is archived; `TASK_RESOLVED` — the task or parent is resolved; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027, ADR-0044)
      */
     409: ApiError;
     /**
@@ -2177,7 +2177,7 @@ export type ChangeTaskStatusErrors = {
      */
     404: ApiError;
     /**
-     * `TASK_ARCHIVED` — the task is archived; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027)
+     * `TASK_ARCHIVED` — the task or parent is archived; `TASK_RESOLVED` — the task or parent is resolved; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027, ADR-0044)
      */
     409: ApiError;
     /**
@@ -2220,7 +2220,7 @@ export type ChangeTaskPriorityErrors = {
      */
     404: ApiError;
     /**
-     * `TASK_ARCHIVED` — the task is archived; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027)
+     * `TASK_ARCHIVED` — the task or parent is archived; `TASK_RESOLVED` — the task or parent is resolved; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027, ADR-0044)
      */
     409: ApiError;
     /**
@@ -2263,7 +2263,7 @@ export type ChangeTaskDueDateErrors = {
      */
     404: ApiError;
     /**
-     * `TASK_ARCHIVED` — the task is archived; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027)
+     * `TASK_ARCHIVED` — the task or parent is archived; `TASK_RESOLVED` — the task or parent is resolved; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027, ADR-0044)
      */
     409: ApiError;
     /**
@@ -2306,7 +2306,7 @@ export type ChangeTaskAssigneeErrors = {
      */
     404: ApiError;
     /**
-     * `TASK_ARCHIVED` — the task is archived; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027)
+     * `TASK_ARCHIVED` — the task or parent is archived; `TASK_RESOLVED` — the task or parent is resolved; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027, ADR-0044)
      */
     409: ApiError;
     /**
@@ -2349,7 +2349,7 @@ export type ChangeTaskParentErrors = {
      */
     404: ApiError;
     /**
-     * `TASK_ARCHIVED` — the task or the parent is archived; `PROJECT_ARCHIVED` — the project is archived (ADR-0027)
+     * `TASK_ARCHIVED` — the task or parent is archived; `TASK_RESOLVED` — the task or parent is resolved; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027, ADR-0044)
      */
     409: ApiError;
     /**
@@ -2427,7 +2427,7 @@ export type MoveTaskErrors = {
      */
     404: ApiError;
     /**
-     * `TASK_ARCHIVED` — the task is archived; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027)
+     * `TASK_ARCHIVED` — the task or parent is archived; `TASK_RESOLVED` — the task or parent is resolved; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027, ADR-0044)
      */
     409: ApiError;
     /**
@@ -2470,7 +2470,7 @@ export type SetTaskLabelsErrors = {
      */
     404: ApiError;
     /**
-     * `TASK_ARCHIVED` — the task is archived; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027)
+     * `TASK_ARCHIVED` — the task or parent is archived; `TASK_RESOLVED` — the task or parent is resolved; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027, ADR-0044)
      */
     409: ApiError;
     /**
@@ -2798,7 +2798,7 @@ export type UploadTaskAttachmentErrors = {
      */
     404: ApiError;
     /**
-     * `TASK_ARCHIVED` — the task is archived; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027)
+     * `TASK_ARCHIVED` — the task or parent is archived; `TASK_RESOLVED` — the task or parent is resolved; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027, ADR-0044)
      */
     409: ApiError;
     /**
@@ -2846,7 +2846,7 @@ export type DeleteTaskAttachmentErrors = {
      */
     404: ApiError;
     /**
-     * `TASK_ARCHIVED` — the task is archived; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027)
+     * `TASK_ARCHIVED` — the task or parent is archived; `TASK_RESOLVED` — the task or parent is resolved; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027, ADR-0044)
      */
     409: ApiError;
     /**
