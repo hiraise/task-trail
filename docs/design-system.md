@@ -1,8 +1,8 @@
 # TaskTrail design system
 
 For agents: what the web UI looks like, what it is built from and how to draw a new screen.
-The decision that new screen mockups live here and in mockups for approval, not in Figma —
-[ADR-0025](adr/0025-design-system-in-repo.md). Web code structure — [ADR-0008](adr/0008-web-architecture.md).
+The decision that new screens use repository HTML mockups for approval, not Figma —
+[ADR-0048](adr/0048-html-design-mockups.md). Web code structure — [ADR-0008](adr/0008-web-architecture.md).
 
 Values live in code; this file says what to use when. Changing a design token or component — update
 this file in the same PR if a rule changed.
@@ -10,9 +10,9 @@ this file in the same PR if a rule changed.
 ## New screen
 
 1. Find a similar screen in the web client and take its layout: profile, project page, members.
-2. Draw a mockup at 393, 768 and 1200 px on a Design canvas on claude.ai, like the admin section
-   mockup (canvas «TaskTrail — раздел администратора»). Only design tokens and components from here;
-   a new component or color — a separate line in the message to the customer.
+2. Draw a standalone HTML mockup at 393, 768 and 1200 px in `docs/mockups/`; add wider artboards when
+   the shell needs them and native HTML controls for browser behavior. Only design tokens and components
+   from here; a new component, color or asset variant — a separate line in the message to the customer.
 3. States — separate artboards: empty, loading, errors by `ApiError` codes, modals, notifications.
 4. Code — after the customer's "yes". A new shared component or design token goes here too.
 
@@ -22,6 +22,31 @@ artboard titles start with a letter, «the stage 3 canvas, artboard B» below re
 
 Existing screens are drawn in Figma (the file is in [AGENTS.md](../AGENTS.md)). It is a reference
 for them, not a place for new mockups.
+
+## Approved stage 4 canvas
+
+The customer approved the [«TaskTrail — этап 4» HTML canvas](mockups/stage-4.html) on 2026-12-09.
+Its artboards are:
+
+- **A:** A1 «Active task», A2 «Resolved task», A3 «Archived task», A4/A5 «Resolved board modal» at
+  768/1200 px.
+- **B:** B1 «Create with labels», B2 «Full-screen label picker», B3 «No project selected», B4 desktop
+  «Create with labels».
+- **C:** C1 «Expanded drawer», C2 «Collapsed drawer», C3 «Centered wide shell», C4 «Board internal
+  overflow».
+- **D:** D1/D2 «Password + appearance» in light/dark, D3 «Profile desktop».
+- **E:** E1/E2 «Auth» in light/dark, E3 dark «Board», E4 dark «Task dialog», E5/E6 «Notifications»
+  in light/dark, E7/E8 «Empty state» in light/dark.
+- **F:** F1/F2 «Native inputs + scrollbars» in light/dark, F3 «Dialog + menu + toast», F4 «Bottom
+  sheet + menu + toast».
+- **G:** G1 «Dark semantic tokens», G2 «Labels, statuses, accents».
+
+The approved dark values and contrast measurements are in G1/G2: surfaces, text, icons, borders,
+shadows, overlays, priorities, all eight label pairs and the semantic tokens introduced in step 08.
+`LogoMark.svg` is a new 24 × 24 icon-only service mark for the collapsed drawer. There are no new
+shared components or dark illustration variants: `task.png`, `project.png`, `board.png`, `search.png`,
+`nothing-found.svg`, `hero.png`, `password-recovery-image.png` and `notifications-empty.svg` keep the
+same artwork in both themes.
 
 ## Tokens
 

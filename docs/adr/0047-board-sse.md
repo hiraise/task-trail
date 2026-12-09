@@ -1,6 +1,6 @@
 # ADR-0047: An open board synchronizes through SSE invalidation events
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-07
 - **Affects:** board routes and task, board, project, label and user-profile mutation services in `server/internal/`, boards in `api/openapi.yaml`, board queries in `web/src/`, `web/docker/nginx.conf.template`, local and deployment documentation
 

@@ -1,6 +1,6 @@
 # ADR-0025: The design system is described in the repository; new screens are approved by a mockup, not in Figma
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0048](0048-html-design-mockups.md)
 - **Date:** 2026-10-22
 - **Affects:** `docs/design-system.md`, AGENTS.md "Where things are", `docs/roadmap.md`, `web/src/styles/`, shared components `web/src/presentation/shared/`
 
