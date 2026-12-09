@@ -56,3 +56,13 @@ func (s TaskStatus) Valid() bool {
 	}
 	return false
 }
+
+// IsResolved — the status completes a task (ADR-0044).
+func (s TaskStatus) IsResolved() bool {
+	for _, known := range taskStatuses {
+		if known.ID == s {
+			return known.IsResolved
+		}
+	}
+	return false
+}

@@ -26,8 +26,8 @@ from mention suggestions is a UI bug fix, so those items need no new ADR.
 | Step | Status | Deliverable |
 | --- | --- | --- |
 | [00](00-design-and-adr-approval.md) | done | Approved mockups and accepted ADRs |
-| [01](01-server-resolved-tasks.md) | next | Contract and server guard for resolved tasks |
-| [02](02-web-resolved-tasks.md) | pending | Resolved-task detail UI, comments, reopen feed and pencil |
+| [01](01-server-resolved-tasks.md) | done | Contract and server guard for resolved tasks |
+| [02](02-web-resolved-tasks.md) | next | Resolved-task detail UI, comments, reopen feed and pencil |
 | [03](03-web-resolved-cards.md) | pending | Resolved card titles, parent picker and safe drag/drop |
 | [04](04-server-create-labels.md) | pending | Atomic `labelIds` in task creation |
 | [05](05-web-create-labels.md) | pending | Label picker in the creation form |

@@ -222,9 +222,10 @@ func (e *editor) lockProjects(ctx context.Context, locked map[entity.ProjectID]*
 // edit is a change of a task by a member of its project: in a transaction under the project lock
 // (and the also projects) it applies apply and writes the task and the history rows apply returns,
 // none if nothing changed (ADR-0028). apply gets the locked projects.
-// The task and its project must be active (ADR-0027); an also project is checked by apply, after
-// the membership in it: a non-member does not learn that it is archived.
-func (e *editor) edit(ctx context.Context, userID, taskID string, also []entity.ProjectID,
+// The task and its project must be active (ADR-0027); unless allowResolved is true, the task must
+// also be unresolved (ADR-0044). An also project is checked by apply, after the membership in it:
+// a non-member does not learn that it is archived.
+func (e *editor) edit(ctx context.Context, userID, taskID string, also []entity.ProjectID, allowResolved bool,
 	apply func(ctx context.Context, task *entity.Task, projects map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error),
 ) (*entity.Task, error) {
 	var task *entity.Task
@@ -238,6 +239,11 @@ func (e *editor) edit(ctx context.Context, userID, taskID string, also []entity.
 		}
 		if err := t.RequireActive(); err != nil {
 			return err
+		}
+		if !allowResolved {
+			if err := t.RequireUnresolved(); err != nil {
+				return err
+			}
 		}
 		events, err := apply(ctx, t, projects, e.clock.Now())
 		if err != nil {

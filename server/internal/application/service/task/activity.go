@@ -143,8 +143,9 @@ func (s *ListEventsService) Execute(ctx context.Context, userID, taskID string) 
 }
 
 // commentChange runs change in a transaction under the lock of the task's project: the task and its
-// project are active (ADR-0027), the member is userID's membership in the project.
-func (e *editor) commentChange(ctx context.Context, userID, taskID string,
+// project are active (ADR-0027), the member is userID's membership in the project. Comments allow
+// resolved tasks; attachment changes do not (ADR-0044).
+func (e *editor) commentChange(ctx context.Context, userID, taskID string, allowResolved bool,
 	change func(ctx context.Context, task *entity.Task, member *entity.ProjectMember) error,
 ) error {
 	return e.txManager.DoWithTx(ctx, func(ctx context.Context) error {
@@ -157,6 +158,11 @@ func (e *editor) commentChange(ctx context.Context, userID, taskID string,
 		}
 		if err := task.RequireActive(); err != nil {
 			return err
+		}
+		if !allowResolved {
+			if err := task.RequireUnresolved(); err != nil {
+				return err
+			}
 		}
 		return change(ctx, task, member)
 	})
@@ -184,7 +190,7 @@ type CreateCommentService struct {
 
 func (s *CreateCommentService) Execute(ctx context.Context, userID, taskID, text string) (*dto.Comment, error) {
 	var comment *entity.Comment
-	err := s.editor.commentChange(ctx, userID, taskID, func(ctx context.Context, task *entity.Task, member *entity.ProjectMember) error {
+	err := s.editor.commentChange(ctx, userID, taskID, true, func(ctx context.Context, task *entity.Task, member *entity.ProjectMember) error {
 		comment = s.factory.New(task.ID, member.UserID, text)
 		if err := s.comments.Create(ctx, comment); err != nil {
 			return err
@@ -223,7 +229,7 @@ type EditCommentService struct {
 
 func (s *EditCommentService) Execute(ctx context.Context, userID, taskID, commentID, text string) (*dto.Comment, error) {
 	var comment *entity.Comment
-	err := s.editor.commentChange(ctx, userID, taskID, func(ctx context.Context, task *entity.Task, member *entity.ProjectMember) error {
+	err := s.editor.commentChange(ctx, userID, taskID, true, func(ctx context.Context, task *entity.Task, member *entity.ProjectMember) error {
 		c, err := taskComment(ctx, s.comments, task, commentID)
 		if err != nil {
 			return err
@@ -259,7 +265,7 @@ type DeleteCommentService struct {
 }
 
 func (s *DeleteCommentService) Execute(ctx context.Context, userID, taskID, commentID string) error {
-	return s.editor.commentChange(ctx, userID, taskID, func(ctx context.Context, task *entity.Task, member *entity.ProjectMember) error {
+	return s.editor.commentChange(ctx, userID, taskID, true, func(ctx context.Context, task *entity.Task, member *entity.ProjectMember) error {
 		c, err := taskComment(ctx, s.comments, task, commentID)
 		if err != nil {
 			return err

@@ -234,6 +234,9 @@ func TestTaskLabels(t *testing.T) {
 	}
 
 	setLabels(t, s, tk.ID, foreign.ID)
+	changeTask(t, s, "/v1/tasks/"+tk.ID+"/status", map[string]any{"statusId": "done"})
+	apitest.RequireError(t, s.Do(http.MethodPut, path, map[string]any{"labelIds": []string{}}), http.StatusConflict, "TASK_RESOLVED")
+	changeTask(t, s, "/v1/tasks/"+tk.ID+"/status", map[string]any{"statusId": "open"})
 	setArchived[task](t, s, "/v1/tasks/"+tk.ID, true)
 	apitest.RequireError(t, s.Do(http.MethodPut, path, map[string]any{"labelIds": []string{}}), http.StatusConflict, "TASK_ARCHIVED")
 

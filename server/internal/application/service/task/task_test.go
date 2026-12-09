@@ -36,6 +36,7 @@ type deps struct {
 	members  *mocks.MockProjectMemberRepository
 	tasks    *mocks.MockTaskRepository
 	events   *mocks.MockTaskEventRepository
+	comments *mocks.MockCommentRepository
 	labels   *mocks.MockLabelRepository
 	// attachments, files, storage and users — attachments of tasks (ADR-0037)
 	attachments *mocks.MockAttachmentRepository
@@ -54,6 +55,7 @@ func newModule(t *testing.T) (*task.TaskModule, *deps) {
 		members:  mocks.NewMockProjectMemberRepository(ctrl),
 		tasks:    mocks.NewMockTaskRepository(ctrl),
 		events:   mocks.NewMockTaskEventRepository(ctrl),
+		comments: mocks.NewMockCommentRepository(ctrl),
 		labels:   mocks.NewMockLabelRepository(ctrl),
 
 		attachments: mocks.NewMockAttachmentRepository(ctrl),
@@ -73,6 +75,7 @@ func newModule(t *testing.T) (*task.TaskModule, *deps) {
 		TaskFactory:  factory.NewTaskFactory(id.New(), clk),
 		EventRepo:    d.events,
 		EventFactory: factory.NewTaskEventFactory(id.New()),
+		CommentRepo:  d.comments,
 		LabelRepo:    d.labels,
 		UserRepo:     d.users,
 
@@ -501,6 +504,108 @@ func TestGetTaskNotMember(t *testing.T) {
 	}
 }
 
+func resolvedTask(projectID entity.ProjectID) *entity.Task {
+	t := stored(projectID, nil)
+	t.Status = entity.StatusDone
+	return t
+}
+
+// The shared guards reject content changes, while comments keep their ordinary rules (ADR-0044).
+func TestResolvedTaskIsReadOnly(t *testing.T) {
+	t.Run("edit", func(t *testing.T) {
+		module, d := newModule(t)
+		txtest.Expect(d.tx)
+		d.tasks.EXPECT().Get(txtest.InTx, taskID).Return(resolvedTask(designID), nil).Times(2)
+		d.projects.EXPECT().GetForUpdate(txtest.InTx, designID).Return(project(designID), nil)
+		d.members.EXPECT().Get(txtest.InTx, designID, userID).Return(member(designID, userID), nil)
+		name := "Другая"
+		_, err := module.Update.Execute(context.Background(), string(userID), string(taskID), dto.TaskChanges{Name: &name})
+		if !domain.HasCode(err, domain.TaskResolved) {
+			t.Fatalf("%v", err)
+		}
+	})
+
+	t.Run("comment delete", func(t *testing.T) {
+		module, d := newModule(t)
+		commentID := entity.CommentID("a3c41369-7455-49f4-a5c7-9dd43f13b368")
+		txtest.Expect(d.tx)
+		d.tasks.EXPECT().Get(txtest.InTx, taskID).Return(resolvedTask(designID), nil).Times(2)
+		d.projects.EXPECT().GetForUpdate(txtest.InTx, designID).Return(project(designID), nil)
+		d.members.EXPECT().Get(txtest.InTx, designID, userID).Return(member(designID, userID), nil)
+		d.comments.EXPECT().Get(txtest.InTx, commentID).Return(&entity.Comment{ID: commentID, TaskID: taskID, AuthorID: userID}, nil)
+		d.comments.EXPECT().Delete(txtest.InTx, commentID).Return(nil)
+		if err := module.DeleteComment.Execute(context.Background(), string(userID), string(taskID), string(commentID)); err != nil {
+			t.Fatal(err)
+		}
+	})
+
+	t.Run("attachment delete", func(t *testing.T) {
+		module, d := newModule(t)
+		txtest.Expect(d.tx)
+		d.tasks.EXPECT().Get(txtest.InTx, taskID).Return(resolvedTask(designID), nil).Times(2)
+		d.projects.EXPECT().GetForUpdate(txtest.InTx, designID).Return(project(designID), nil)
+		d.members.EXPECT().Get(txtest.InTx, designID, userID).Return(member(designID, userID), nil)
+		err := module.DeleteAttachment.Execute(context.Background(), string(userID), string(taskID), "file")
+		if !domain.HasCode(err, domain.TaskResolved) {
+			t.Fatalf("%v", err)
+		}
+	})
+
+	t.Run("upload preflight", func(t *testing.T) {
+		module, d := newModule(t)
+		d.tasks.EXPECT().Get(txtest.OutsideTx, taskID).Return(resolvedTask(designID), nil)
+		d.members.EXPECT().Get(txtest.OutsideTx, designID, userID).Return(member(designID, userID), nil)
+		_, err := module.UploadAttachment.Execute(context.Background(), string(userID), string(taskID), dto.Upload{Name: "a.txt", Content: []byte("a")})
+		if !domain.HasCode(err, domain.TaskResolved) {
+			t.Fatalf("%v", err)
+		}
+	})
+}
+
+func TestReopenResolvedTask(t *testing.T) {
+	for _, status := range []entity.TaskStatus{entity.StatusOpen, entity.StatusInProgress, entity.StatusInReview} {
+		t.Run(string(status), func(t *testing.T) {
+			module, d := newModule(t)
+			txtest.Expect(d.tx)
+			d.tasks.EXPECT().Get(txtest.InTx, taskID).Return(resolvedTask(designID), nil).Times(2)
+			d.projects.EXPECT().GetForUpdate(txtest.InTx, designID).Return(project(designID), nil)
+			d.members.EXPECT().Get(txtest.InTx, designID, userID).Return(member(designID, userID), nil)
+			d.tasks.EXPECT().Update(txtest.InTx, gomock.Any()).Return(nil)
+			events := d.expectEvents(1)
+			got, err := module.ChangeStatus.Execute(context.Background(), string(userID), string(taskID), status)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Status != status || !got.UpdatedAt.Equal(now) {
+				t.Fatalf("reopened task: %+v", got)
+			}
+			e := (*events)[0]
+			if e.Kind != entity.EventStatusChanged || e.ActorID != userID || e.FromStatus == nil || *e.FromStatus != entity.StatusDone ||
+				e.ToStatus == nil || *e.ToStatus != status || !e.CreatedAt.Equal(now) {
+				t.Fatalf("reopen event: %+v", e)
+			}
+		})
+	}
+
+	t.Run("done again", func(t *testing.T) {
+		module, d := newModule(t)
+		storedTask := resolvedTask(designID)
+		before := storedTask.UpdatedAt
+		txtest.Expect(d.tx)
+		d.tasks.EXPECT().Get(txtest.InTx, taskID).Return(storedTask, nil).Times(2)
+		d.projects.EXPECT().GetForUpdate(txtest.InTx, designID).Return(project(designID), nil)
+		d.members.EXPECT().Get(txtest.InTx, designID, userID).Return(member(designID, userID), nil)
+		d.tasks.EXPECT().Update(txtest.InTx, storedTask).Return(nil)
+		got, err := module.ChangeStatus.Execute(context.Background(), string(userID), string(taskID), entity.StatusDone)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Status != entity.StatusDone || !got.UpdatedAt.Equal(before) {
+			t.Fatalf("done again: %+v", got)
+		}
+	})
+}
+
 func archivedProject(id entity.ProjectID) *entity.Project {
 	p := project(id)
 	at := now.Add(-time.Minute)
@@ -515,6 +620,13 @@ func archivedTask(projectID entity.ProjectID) *entity.Task {
 	return t
 }
 
+func archivedResolvedTask(projectID entity.ProjectID) *entity.Task {
+	t := resolvedTask(projectID)
+	at := now.Add(-time.Minute)
+	t.ArchivedAt = &at
+	return t
+}
+
 // An archived task or a task of an archived project does not change (ADR-0027): 409, nothing is written.
 func TestArchivedTaskIsReadOnly(t *testing.T) {
 	for name, c := range map[string]struct {
@@ -522,8 +634,9 @@ func TestArchivedTaskIsReadOnly(t *testing.T) {
 		project *entity.Project
 		code    domain.ErrorCode
 	}{
-		"archived task":    {archivedTask(designID), project(designID), domain.TaskArchived},
-		"archived project": {stored(designID, nil), archivedProject(designID), domain.ProjectArchived},
+		"archived task":          {archivedTask(designID), project(designID), domain.TaskArchived},
+		"archived resolved task": {archivedResolvedTask(designID), project(designID), domain.TaskArchived},
+		"archived project":       {stored(designID, nil), archivedProject(designID), domain.ProjectArchived},
 	} {
 		t.Run(name, func(t *testing.T) {
 			module, d := newModule(t)
@@ -593,12 +706,18 @@ func TestSetTaskArchived(t *testing.T) {
 		!got.ArchivedAt.Equal(now) || !got.UpdatedAt.Equal(now) {
 		t.Fatalf("archive: %+v, %v", got, err)
 	}
+	if got, err := run(t, resolvedTask(designID), project(designID), true); err != nil || got.ArchivedAt == nil || got.Status != entity.StatusDone {
+		t.Fatalf("archive resolved: %+v, %v", got, err)
+	}
 	if got, err := run(t, archivedTask(designID), project(designID), true); err != nil || !got.ArchivedAt.Equal(now.Add(-time.Minute)) ||
 		!got.UpdatedAt.Equal(now.Add(-time.Hour)) {
 		t.Fatalf("archive again: %+v, %v", got, err)
 	}
 	if got, err := run(t, archivedTask(designID), project(designID), false); err != nil || got.ArchivedAt != nil || !got.UpdatedAt.Equal(now) {
 		t.Fatalf("restore: %+v, %v", got, err)
+	}
+	if got, err := run(t, archivedResolvedTask(designID), project(designID), false); err != nil || got.ArchivedAt != nil || got.Status != entity.StatusDone {
+		t.Fatalf("restore resolved: %+v, %v", got, err)
 	}
 	if _, err := run(t, archivedTask(designID), archivedProject(designID), false); !domain.HasCode(err, domain.ProjectArchived) {
 		t.Fatalf("restore in an archived project: %v", err)
@@ -621,6 +740,9 @@ func TestDeleteArchived(t *testing.T) {
 	}
 	if err := run(t, archivedTask(designID), project(designID)); err != nil {
 		t.Fatalf("archived task: %v", err)
+	}
+	if err := run(t, resolvedTask(designID), project(designID)); err != nil {
+		t.Fatalf("resolved task: %v", err)
 	}
 	if err := run(t, stored(designID, nil), archivedProject(designID)); !domain.HasCode(err, domain.ProjectArchived) {
 		t.Fatalf("archived project: %v", err)

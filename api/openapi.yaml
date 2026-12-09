@@ -889,7 +889,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
-          description: "`PROJECT_ARCHIVED` — the project is archived; `TASK_ARCHIVED` — the parent is archived"
+          description: "`PROJECT_ARCHIVED` — the project is archived; `TASK_ARCHIVED` — the parent is archived; `TASK_RESOLVED` — the parent is resolved"
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
@@ -935,7 +935,7 @@ paths:
               schema: { $ref: "#/components/schemas/Task" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/TaskReadOnly" }
+        "409": { $ref: "#/components/responses/TaskMutationReadOnly" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
     delete:
       tags: [tasks]
@@ -972,7 +972,7 @@ paths:
               schema: { $ref: "#/components/schemas/Task" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/TaskReadOnly" }
+        "409": { $ref: "#/components/responses/TaskMutationReadOnly" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
 
   /v1/tasks/{taskId}/priority:
@@ -999,7 +999,7 @@ paths:
               schema: { $ref: "#/components/schemas/Task" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/TaskReadOnly" }
+        "409": { $ref: "#/components/responses/TaskMutationReadOnly" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
 
   /v1/tasks/{taskId}/due-date:
@@ -1027,7 +1027,7 @@ paths:
               schema: { $ref: "#/components/schemas/Task" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/TaskReadOnly" }
+        "409": { $ref: "#/components/responses/TaskMutationReadOnly" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
 
   /v1/tasks/{taskId}/assignee:
@@ -1054,7 +1054,7 @@ paths:
               schema: { $ref: "#/components/schemas/Task" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/TaskReadOnly" }
+        "409": { $ref: "#/components/responses/TaskMutationReadOnly" }
         "422": { $ref: "#/components/responses/AssigneeInvalid" }
 
   /v1/tasks/{taskId}/parent:
@@ -1083,11 +1083,7 @@ paths:
               schema: { $ref: "#/components/schemas/Task" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409":
-          description: "`TASK_ARCHIVED` — the task or the parent is archived; `PROJECT_ARCHIVED` — the project is archived (ADR-0027)"
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/ApiError" }
+        "409": { $ref: "#/components/responses/TaskMutationReadOnly" }
         "422":
           description: "`TASK_PARENT_INVALID` — the parent breaks the rules of ADR-0036 or is not found; `VALIDATION_FAILED`"
           content:
@@ -1141,7 +1137,7 @@ paths:
               schema: { $ref: "#/components/schemas/Task" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/TaskReadOnly" }
+        "409": { $ref: "#/components/responses/TaskMutationReadOnly" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
 
   /v1/tasks/{taskId}/labels:
@@ -1168,7 +1164,7 @@ paths:
               schema: { $ref: "#/components/schemas/Task" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/TaskReadOnly" }
+        "409": { $ref: "#/components/responses/TaskMutationReadOnly" }
         "422":
           description: "`LABEL_UNAVAILABLE` — a label is unknown or of another project; `VALIDATION_FAILED`"
           content:
@@ -1353,7 +1349,7 @@ paths:
               schema: { $ref: "#/components/schemas/Attachment" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/TaskReadOnly" }
+        "409": { $ref: "#/components/responses/TaskMutationReadOnly" }
         "422":
           description: "`FILE_TOO_LARGE` or `VALIDATION_FAILED`"
           content:
@@ -1382,7 +1378,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/TaskReadOnly" }
+        "409": { $ref: "#/components/responses/TaskMutationReadOnly" }
 
   /v1/boards:
     get:
@@ -1989,6 +1985,11 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/ApiError" }
+    TaskMutationReadOnly:
+      description: "`TASK_ARCHIVED` — the task or parent is archived; `TASK_RESOLVED` — the task or parent is resolved; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027, ADR-0044)"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiError" }
     CommentReadOnly:
       description: "`COMMENT_EDIT_EXPIRED` — 24 hours have passed since the comment was written; `TASK_ARCHIVED` — the task is archived; `PROJECT_ARCHIVED` — its project is archived"
       content:
@@ -2056,6 +2057,7 @@ components:
         - LAST_ADMIN
         - PROJECT_KEY_TAKEN
         - TASK_ARCHIVED
+        - TASK_RESOLVED
         - PROJECT_ARCHIVED
         - TASK_PARENT_INVALID
         - COMMENT_EDIT_EXPIRED
