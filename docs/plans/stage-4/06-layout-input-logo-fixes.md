@@ -2,7 +2,7 @@
 
 ## Read first
 
-- [ADR-0008](../../adr/0008-web-architecture.md), [ADR-0025](../../adr/0025-design-system-in-repo.md),
+- [ADR-0008](../../adr/0008-web-architecture.md), [ADR-0048](../../adr/0048-html-design-mockups.md),
   [ADR-0046](../../adr/0046-browser-color-theme.md), the approved wide-shell and password artboards and
   `docs/design-system.md`.
 - `DesktopTemplate`, `Drawer`, `InputFieldMobile`, `InputMobile`, `ChangePasswordForm`, auth `AuthField`

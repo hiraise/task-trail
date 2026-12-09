@@ -1,6 +1,6 @@
 # ADR-0044: A resolved task is read-only until reopened
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-07
 - **Affects:** task status and mutation services in `server/internal/application/service/task/`, `entity.Task` in `server/internal/domain/entity/`, task errors and the API contract, task cards and editors in `web/src/presentation/features/`
 

@@ -1,6 +1,6 @@
 # ADR-0046: The color theme is a browser-local preference
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-07
 - **Affects:** `web/src/styles/`, application providers, profile appearance controls, shared components and assets, `docs/design-system.md`, the root `README.md`
 
@@ -24,7 +24,7 @@ theme needs one preference model and semantic colors rather than per-screen over
 - Make recolorable SVG assets use `currentColor`; use an explicit asset variant only where a picture
   cannot work in both themes. The collapsed drawer uses a separate icon-only service logo.
 - Keep one adaptive component per screen under ADR-0008. Approve light and dark mockups of affected
-  states before implementation under ADR-0025 and document token and preference rules in the design
+  states before implementation under ADR-0048 and document token and preference rules in the design
   system and the user README.
 
 ## Verification

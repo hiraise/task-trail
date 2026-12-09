@@ -1,6 +1,6 @@
 # ADR-0045: A task can be created with project labels
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-07
 - **Affects:** `CreateTaskRequest` in `api/openapi.yaml`, task creation in `server/internal/application/service/task/` and `server/internal/infrastructure/repository/persistent/`, `CreateTaskForm` and the create-task repository in `web/src/`
 

@@ -16,8 +16,8 @@ in [AGENTS.md](../AGENTS.md), step-by-step plans — in `docs/plans/`
   ([ADR-0038](adr/0038-notifications.md)), mentions in comments with member suggestions after «@»
   ([ADR-0039](adr/0039-comment-mentions.md)). Plans of finished stages are deleted
   ([ADR-0041](adr/0041-delete-finished-stage-plans.md)).
-  Next — [stage 4](plans/stage-4/README.md), step 00: approve the mockups and ADR-0044…0047 for the
-  release 1.0.2 fixes, dark theme and open-board SSE.
+  Next — [stage 4](plans/stage-4/README.md), step 01: the resolved-task contract and server guard.
+  Step 00 is done (2026-12-09): the mockups are approved and ADR-0044…0047 are accepted.
 - **Server** (`server/`) implements the whole API contract `api/openapi.yaml` (conventions —
   [ADR-0018](adr/0018-api-conventions.md)): sign-in, the first account and invitations, password
   reset; users and files; projects with keys and members; fixed statuses and tasks with keys;
@@ -31,7 +31,7 @@ in [AGENTS.md](../AGENTS.md), step-by-step plans — in `docs/plans/`
 - **Local stack** — `scripts/dev.sh up` (README, «Локальный стенд»): the server, the web, PostgreSQL
   and Mailpit; the first `up` creates an administrator and connects mail.
 - **Design** of new screens — `docs/design-system.md` and a mockup approved by the customer
-  ([ADR-0025](adr/0025-design-system-in-repo.md)); screens drawn earlier — Figma (file key in AGENTS.md).
+  ([ADR-0048](adr/0048-html-design-mockups.md)); screens drawn earlier — Figma (file key in AGENTS.md).
 
 ## Stages
 
@@ -45,9 +45,9 @@ in [AGENTS.md](../AGENTS.md), step-by-step plans — in `docs/plans/`
 4. **Stage 3 — done (2026-10-24).** The "after the core" items of ADR-0004, each with its own ADR
    (0033–0039): priority, due date, labels, subtasks, attachments, notifications with emails and reminders, mentions. Mockups
    of all screens first (step 0, ADR-0025).
-5. **Stage 4 — planned for release 1.0.2.** Resolved-task workflow, UI and notification fixes, labels at
-   creation, dark theme and open-board SSE. The [plan](plans/stage-4/README.md) starts with mockups and
-   proposed ADR-0044…0047.
+5. **Stage 4 — in progress for release 1.0.2.** Resolved-task workflow, UI and notification fixes,
+   labels at creation, dark theme and open-board SSE. The [plan](plans/stage-4/README.md) has approved
+   mockups and accepted ADR-0044…0047; step 01 is next.
 
 There is no mobile app; the web client is adaptive. Also planned:
 

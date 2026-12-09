@@ -15,17 +15,18 @@ Each step fits one session and ships in its own PR into `release/1.0.2`.
 | [ADR-0045](../../adr/0045-task-creation-labels.md) | Atomic labels in task creation |
 | [ADR-0046](../../adr/0046-browser-color-theme.md) | Browser-local light, dark and system themes |
 | [ADR-0047](../../adr/0047-board-sse.md) | One-server SSE invalidation channel for an open board |
+| [ADR-0048](../../adr/0048-html-design-mockups.md) | Repository HTML canvas for the stage mockups |
 
-The ADRs start as `Proposed`; step 00 changes them to `Accepted` only after the customer approves their
-text and the mockups. Notification reading stays per item plus «Прочитать все», and excluding oneself
+ADR-0044…0047 start as `Proposed`; step 00 changes them to `Accepted` only after the customer approves
+their text and the mockups. Notification reading stays per item plus «Прочитать все», and excluding oneself
 from mention suggestions is a UI bug fix, so those items need no new ADR.
 
 ## Steps
 
 | Step | Status | Deliverable |
 | --- | --- | --- |
-| [00](00-design-and-adr-approval.md) | next | Approved mockups and accepted ADRs |
-| [01](01-server-resolved-tasks.md) | pending | Contract and server guard for resolved tasks |
+| [00](00-design-and-adr-approval.md) | done | Approved mockups and accepted ADRs |
+| [01](01-server-resolved-tasks.md) | next | Contract and server guard for resolved tasks |
 | [02](02-web-resolved-tasks.md) | pending | Resolved-task detail UI, comments, reopen feed and pencil |
 | [03](03-web-resolved-cards.md) | pending | Resolved card titles, parent picker and safe drag/drop |
 | [04](04-server-create-labels.md) | pending | Atomic `labelIds` in task creation |
@@ -63,7 +64,7 @@ in order.
 
 ## Design
 
-Step 00 produces one linked canvas with artboards at 393, 768 and 1200+ px:
+Step 00 produces the linked [HTML canvas](../../mockups/stage-4.html) with artboards at 393, 768 and 1200+ px:
 
 - active, resolved and archived task page/modal, including the pencil, disabled fields, available
   comments, struck names, status change and the reopen history row;

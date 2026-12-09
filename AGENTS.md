@@ -31,7 +31,7 @@ Only the customer can change the principles, and only with a new ADR.
 | API contract | `api/openapi.yaml`, conventions — [ADR-0018](docs/adr/0018-api-conventions.md) | agents |
 | Server design | [ADR-0007](docs/adr/0007-server-architecture.md), environment variables — `server/README.md` | agents |
 | Web client design | [ADR-0008](docs/adr/0008-web-architecture.md) | agents |
-| Design | `docs/design-system.md`: tokens, layout, components; a new screen needs a mockup approved by the customer ([ADR-0025](docs/adr/0025-design-system-in-repo.md)). Screens drawn earlier — Figma, file `UXrW16oivWuiKjTmVJgXcT` (393, 768 and 1200+ px), not extended | agents |
+| Design | `docs/design-system.md`: tokens, layout, components; a new screen needs an HTML mockup in `docs/mockups/` approved by the customer ([ADR-0048](docs/adr/0048-html-design-mockups.md)). Screens drawn earlier — Figma, file `UXrW16oivWuiKjTmVJgXcT` (393, 768 and 1200+ px), not extended | agents |
 | Working rules | `AGENTS.md` | agents |
 | Repeatable procedures: a plan step (`/skill:step`), checking screens (`/skill:ui-check`), handing over a task (`/skill:pr`), merging a PR (`/skill:merge`), opening and shipping a release (`/skill:release`), planning a stage (`/skill:plan-stage`) | `.agents/skills/` | agents |
 

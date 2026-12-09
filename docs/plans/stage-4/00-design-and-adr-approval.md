@@ -3,14 +3,14 @@
 ## Read first
 
 - `docs/design-system.md`, especially “New screen”, layout, task cards, labels and notifications.
-- [ADR-0025](../../adr/0025-design-system-in-repo.md).
+- [ADR-0048](../../adr/0048-html-design-mockups.md).
 - [ADR-0044](../../adr/0044-resolved-task-read-only.md), [ADR-0045](../../adr/0045-task-creation-labels.md),
   [ADR-0046](../../adr/0046-browser-color-theme.md) and [ADR-0047](../../adr/0047-board-sse.md).
 - The design artboard list in the stage `README.md`.
 
 ## Stack
 
-Design canvas for mockups; Markdown for ADRs and the design system. No application code or dependency.
+A standalone HTML canvas for mockups; Markdown for ADRs and the design system. No application code or dependency.
 
 ## Work
 

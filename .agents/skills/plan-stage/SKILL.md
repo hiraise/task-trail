@@ -33,7 +33,7 @@ stage's plan in `docs/plans/`. Read it for its form, not its content.
    tests and texts; names that do not exist yet marked *(new)*; «Stack», «Done when», «Show the customer».
    The step must be enough on its own: an agent at a medium effort level does it without exploring.
 3. A stage with new screens starts with step 0 — mockups of all of them, approved by the customer
-   ([ADR-0025](../../../docs/adr/0025-design-system-in-repo.md)).
+   ([ADR-0048](../../../docs/adr/0048-html-design-mockups.md)).
 4. A server part and a web part are separate steps (ADR-0032).
 5. The last step's «Done when» includes deleting `docs/plans/stage-N/`, after moving design values
    and mockup links into `docs/design-system.md` and shared rules into ADRs

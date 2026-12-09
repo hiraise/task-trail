@@ -2,7 +2,7 @@
 
 ## Read first
 
-- [ADR-0025](../../adr/0025-design-system-in-repo.md), [ADR-0046](../../adr/0046-browser-color-theme.md),
+- [ADR-0048](../../adr/0048-html-design-mockups.md), [ADR-0046](../../adr/0046-browser-color-theme.md),
   the approved light/dark artboards and `docs/design-system.md`.
 - `web/index.html`, `AppRootProviders`, `ProfilePage`, `web/src/styles/globals.css`, `text.css`, shared
   assets and step 08’s token conversions.
