@@ -16,6 +16,7 @@ export const apiErrorTexts: Partial<Record<ApiErrorCode, string>> = {
   LAST_ADMIN: "Нельзя снять последнего администратора сервиса",
   PROJECT_KEY_TAKEN: "Этот ключ уже занят другим проектом",
   TASK_ARCHIVED: "Задача в архиве — её нельзя менять",
+  TASK_RESOLVED: "Задача завершена — сначала откройте её снова",
   PROJECT_ARCHIVED: "Проект в архиве — его нельзя менять",
   TASK_PARENT_INVALID: "Подзадачей может быть задача того же проекта без своих подзадач, а родитель — не подзадача",
   BOARD_PROJECT_UNAVAILABLE: "Проект недоступен: на доску можно добавить только свой проект",

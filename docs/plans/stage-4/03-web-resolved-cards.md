@@ -2,10 +2,11 @@
 
 ## Read first
 
-- [ADR-0044](../../adr/0044-resolved-task-read-only.md), the approved card/kanban artboards,
+- [ADR-0044](../../adr/0044-resolved-task-read-only.md),
+  [ADR-0049](../../adr/0049-resolved-task-name-styling.md), the approved card/kanban artboards,
   `docs/design-system.md`, step 02 and step 01’s server guard.
-- `KanbanCard`, `ProjectTask`, tasks’ `TaskList`, `TaskSubtasks`, `SelectParentModal`,
-  `useKanbanDragDrop`, `KanbanBoard/kanban.ts` and their tests.
+- `ProjectTask`, tasks’ `TaskList`, `TaskSubtasks`, `SelectParentModal`,
+  `useKanbanDragDrop`, `KanbanBoard/kanban.ts` and their tests. Step 02 already changed `KanbanCard`.
 
 ## Stack
 
@@ -15,12 +16,12 @@ cached statuses query; do not add requests per card.
 ## Card and row titles
 
 1. Add a cached `useTaskStatuses` lookup and a `.resolved` line-through class *(new per CSS module)* to:
-   - `KanbanCard`, including its drag overlay;
    - `ProjectTask`, which also covers the project `TaskList`, board-info `BoardTasks` and search rows;
    - the separate “My tasks” `tasks/components/TaskList/TaskList.tsx`, which renders its own title;
    - subtask rows in `TaskSubtasks`, which already loads statuses;
    - candidate rows in `SelectParentModal`.
-   Step 02 already handles the open task’s `TaskInfo`; do not duplicate it or strike notification captions.
+   Step 02 already handles `KanbanCard` and leaves the open task’s `TaskInfo` unstruck; do not duplicate
+   either or strike notification captions.
 2. Disable resolved candidates in `SelectParentModal` so the UI does not offer a parent the server will
    reject. Keep their names readable and struck through.
 
@@ -39,8 +40,9 @@ cached statuses query; do not add requests per card.
 
 ## Tests and docs
 
-- Add `KanbanCard.test.tsx`, `ProjectTask.test.tsx`, tasks’ `TaskList.test.tsx` and
-  `SelectParentModal.test.tsx` *(new where absent)* with statuses seeded in one real `QueryClient`.
+- Add `ProjectTask.test.tsx`, tasks’ `TaskList.test.tsx` and `SelectParentModal.test.tsx` *(new where absent)*
+  with statuses seeded in one real `QueryClient`. Step 02's `KanbanCard.test.tsx` already covers active,
+  resolved and lifted board cards.
   Extend `TaskSubtasks.test.tsx` for resolved row styling.
 - Extend `KanbanBoard/kanban.test.ts` and add `useKanbanDragDrop.test.ts` *(new)* for every rule above.
   Assert rejected entering-done/lane and same-done/lane drops issue no status or assignee request, while

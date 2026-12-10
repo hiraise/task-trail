@@ -13,6 +13,12 @@ import { useTaskDetail, useTaskMenuItems } from "../../hooks";
 
 import styles from "./TaskModal.module.css";
 
+type TaskDetail = ReturnType<typeof useTaskDetail>["data"];
+
+function isContentReadOnly(detail: TaskDetail): boolean {
+  return !!detail && (isTaskArchived(detail.task) || !!detail.status?.isResolved);
+}
+
 /**
  * A task over the kanban from 1024 px (frames 1892:103887, 1892:104765): the same info and feed
  * as the task page. Narrower screens open the page instead, so this is always a dialog.
@@ -21,6 +27,7 @@ export function TaskModal({ isOpen, onClose }: BaseModalProps) {
   const { taskId } = useGlobalModalProps<TaskModalProps>() ?? { taskId: "" };
   const { data, error } = useTaskDetail(taskId);
   const { menuItems } = useTaskMenuItems(data?.task);
+  const contentReadOnly = isContentReadOnly(data);
 
   useScrollLock(isOpen);
 
@@ -45,13 +52,13 @@ export function TaskModal({ isOpen, onClose }: BaseModalProps) {
             </section>
             <TaskSubtasks
               task={data.task}
-              readOnly={isTaskArchived(data.task)}
+              readOnly={contentReadOnly}
               className={styles.subtasks}
             />
             <TaskAttachments
               task={data.task}
               role={data.project.role}
-              readOnly={isTaskArchived(data.task)}
+              readOnly={contentReadOnly}
               className={styles.attachments}
             />
             <section className={styles.activity}>

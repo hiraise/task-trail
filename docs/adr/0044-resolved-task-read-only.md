@@ -24,11 +24,11 @@ which only reopening and explicitly allowed lifecycle or discussion actions rema
   edits but leave reopening, comments, downloads and allowed lifecycle actions accessible.
 - Reuse the existing `status_changed` event to show who reopened the task and when in the task feed.
   Do not add a `reopened` event kind, reopen fields to `Task` or a database migration.
-- Show resolved task names with a line through them wherever task cards and rows appear, including
-  the open task. Put title and description editing behind a pencil beside the name; keep other
-  actions in the existing menu. Reject a kanban drop that both enters a resolved column and changes the
-  assignee, so its status request cannot succeed before a forbidden assignee request; reopening drops
-  change status before assignee.
+- Resolved-name styling is defined by [ADR-0049](0049-resolved-task-name-styling.md), which partially
+  replaces the original requirement to strike names everywhere including the open task.
+- Put title and description editing behind a pencil beside the name; keep other actions in the existing
+  menu. Reject a kanban drop that both enters a resolved column and changes the assignee, so its status
+  request cannot succeed before a forbidden assignee request; reopening drops change status before assignee.
 
 ## Verification
 

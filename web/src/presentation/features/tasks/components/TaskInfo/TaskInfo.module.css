@@ -39,8 +39,19 @@
   color: var(--text-secondary);
 }
 
+.nameRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
 .name {
   overflow-wrap: anywhere;
+}
+
+.editButton {
+  flex: none;
+  margin-top: 3px;
 }
 
 /* Description line breaks — as the author typed them */

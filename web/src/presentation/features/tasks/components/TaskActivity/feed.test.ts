@@ -50,13 +50,19 @@ describe("buildFeed", () => {
 });
 
 describe("describeEvent", () => {
-  const names: Record<string, string> = { open: "Открыта", in_progress: "В работе" };
+  const names: Record<string, string> = { open: "Открыта", in_progress: "В работе", done: "Готово" };
   const line = (fields: Partial<TaskEvent>) =>
     describeEvent(event("e", "2026-10-21T12:00:00Z", fields), (id) => names[id]);
 
   it("names statuses as the server does", () => {
     expect(line({ kind: "status_changed", fromStatusId: "open", toStatusId: "in_progress" })).toBe(
       "Открыта → В работе",
+    );
+  });
+
+  it("describes reopening as an ordinary status change", () => {
+    expect(line({ kind: "status_changed", fromStatusId: "done", toStatusId: "open" })).toBe(
+      "Готово → Открыта",
     );
   });
 
