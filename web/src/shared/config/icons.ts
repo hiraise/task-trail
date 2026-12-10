@@ -25,6 +25,7 @@ import LeaveIcon from "@/assets/icons/LeaveIcon.svg?react";
 import LockIcon from "@/assets/icons/LockIcon.svg?react";
 import LogoDesktop from "@/assets/icons/LogoDesktop.svg?react";
 import LogoMedium from "@/assets/icons/LogoMedium.svg?react";
+import LogoMark from "@/assets/icons/LogoMark.svg?react";
 import MailIcon from "@/assets/icons/MailIcon.svg?react";
 import MenuIcon from "@/assets/icons/menu_icon.svg?react";
 import MenuHorizontalIcon from "@/assets/icons/MenuHorizontalIcon.svg?react";
@@ -67,6 +68,7 @@ export const ICONS = {
   delete: DeleteIcon,
   logoDesktop: LogoDesktop,
   logoMedium: LogoMedium,
+  logoMark: LogoMark,
   mail: MailIcon,
   lock: LockIcon,
   show: ShowIcon,

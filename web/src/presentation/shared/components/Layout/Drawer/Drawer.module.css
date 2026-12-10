@@ -1,6 +1,7 @@
 .drawer {
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
   justify-content: space-between;
   background-color: var(--bg-card);
   border-radius: 12px;
@@ -23,9 +24,19 @@
   border-bottom: 1px solid var(--border-secondary-2);
 }
 
-.logo {
-  display: flex;
-  overflow: hidden;
+.logoFull,
+.logoMark {
+  color: var(--text-primary);
+}
+
+.logoFull {
+  width: 210px;
+  height: 32px;
+}
+
+.logoMark {
+  width: 24px;
+  height: 24px;
 }
 
 .body {

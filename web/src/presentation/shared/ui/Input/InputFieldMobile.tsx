@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { ICONS } from "@/shared/config/icons";
+import { authTexts } from "@/shared/locales/auth";
 
 import { IconButton } from "../IconButton";
 
@@ -27,29 +28,26 @@ export function InputFieldMobile(props: InputFieldMobileProps) {
   switch (mode) {
     case "password":
       suffixElement = (
-        <div className={styles.button}>
-          <IconButton
-            icon={showPassword ? ICONS.hide : ICONS.show}
-            size="24px"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={handleButtonClick}
-            type="button"
-          />
-        </div>
+        <IconButton
+          icon={showPassword ? ICONS.hide : ICONS.show}
+          size="24px"
+          aria-label={showPassword ? authTexts.hidePassword : authTexts.showPassword}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={handleButtonClick}
+          type="button"
+        />
       );
       break;
 
     case "text":
       suffixElement = (
-        <div className={styles.button}>
-          <IconButton
-            icon={ICONS.close}
-            size="24px"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={onClean}
-            type="button"
-          />
-        </div>
+        <IconButton
+          icon={ICONS.close}
+          size="24px"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={onClean}
+          type="button"
+        />
       );
       break;
   }
