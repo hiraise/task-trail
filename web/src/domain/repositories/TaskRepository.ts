@@ -19,6 +19,8 @@ export interface NewTask {
   dueDate?: string;
   /** Creates a subtask of this task: same project, not itself a subtask (ADR-0036) */
   parentId?: TaskId;
+  /** Labels of the new task's project, assigned in the same create request (ADR-0045) */
+  labelIds?: LabelId[];
 }
 
 export interface TaskChanges {

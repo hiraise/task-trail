@@ -31,8 +31,8 @@ from mention suggestions is a UI bug fix, so those items need no new ADR.
 | [02](02-web-resolved-tasks.md) | done | Resolved-task detail UI, kanban names, comments, reopen feed and pencil |
 | [03](03-web-resolved-cards.md) | done | Remaining resolved card titles, parent picker and safe drag/drop |
 | [04](04-server-create-labels.md) | done | Atomic `labelIds` in task creation |
-| [05](05-web-create-labels.md) | next | Label picker in the creation form |
-| [06](06-layout-input-logo-fixes.md) | pending | Width cap, password suffix and collapsed service mark |
+| [05](05-web-create-labels.md) | done | Label picker in the creation form |
+| [06](06-layout-input-logo-fixes.md) | next | Width cap, password suffix and collapsed service mark |
 | [07](07-notifications-mentions.md) | pending | Optimistic notification reading and no self suggestions |
 | [08](08-semantic-color-preparation.md) | pending | Token-only colors with unchanged light rendering |
 | [09](09-dark-theme.md) | pending | Complete browser-local dark theme |

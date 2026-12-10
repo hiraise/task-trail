@@ -227,7 +227,8 @@ Attachments (ADR-0037), artboard B of the stage 3 canvas.
 
 ## Labels
 
-Labels of a project (ADR-0035), artboards C and I of the stage 3 canvas.
+Labels of a project (ADR-0035), artboards C and I of the stage 3 canvas; creation — B1–B4 of the
+stage 4 canvas (ADR-0045).
 
 - `LabelChip` (`presentation/shared/components/LabelChip`) — a pill `caption-med`, height 20, padding
   `2px 8px`, radius 8, colors `--label-<color>-bg`/`-text`; a name longer than 160 px ends with «…»
@@ -242,6 +243,12 @@ Labels of a project (ADR-0035), artboards C and I of the stage 3 canvas.
   match — the block «Создать метку «…»» on `--bg-secondary-2` (radius 8): it opens the caption «Цвет»,
   `ColorSwatches` and the preview chip with «Создать». `DialogButtons` with «Применить» on every width,
   full screen on a phone.
+- The create-task form uses `SelectionField` with `ICONS.label`: selected labels are existing
+  `LabelChip`s in a wrapping row with a 4 px gap. The field always opens `SelectLabelsModal`; without
+  a project it shows «Сначала выберите проект, затем выберите метки» in `--text-secondary` instead of
+  the options. Apply updates the Zustand draft even after the form unmounts. A manual or automatic
+  project change clears IDs that belong to the previous project. Submit sends `labelIds` in the same
+  create request, including an explicitly empty array — never a second label request (ADR-0045).
 - `CheckBox` takes `disabled` (opacity 0.4, no change, `aria-disabled`) and `aria-label`.
 
 ## Notifications

@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 import { DEFAULT_TASK_PRIORITY } from "@/domain/models/TaskPriority";
-import type { ProjectId, TaskPriorityId, TaskStatusId, UserId } from "@/domain/types";
+import type { LabelId, ProjectId, TaskPriorityId, TaskStatusId, UserId } from "@/domain/types";
 
 // Draft of a new task. Modals open as a stack and only the top one is shown: while the project
 // or assignee picker is open, the task form is unmounted, so its fields live here rather than
@@ -23,6 +23,7 @@ interface CreateTaskFormState {
   priority: TaskPriorityId;
   /** YYYY-MM-DD; undefined — no due date (ADR-0034) */
   dueDate?: string;
+  labelIds: LabelId[];
   setName: (name: string) => void;
   setDescription: (description: string) => void;
   setProjectId: (projectId: ProjectId) => void;
@@ -30,6 +31,7 @@ interface CreateTaskFormState {
   setStatusId: (statusId?: TaskStatusId) => void;
   setPriority: (priority: TaskPriorityId) => void;
   setDueDate: (dueDate?: string) => void;
+  setLabelIds: (labelIds: LabelId[]) => void;
   /** Limits the project choice; a draft project outside the limit is cleared */
   limitProjects: (projectIds?: ProjectId[]) => void;
   reset: () => void;
@@ -44,17 +46,20 @@ const empty = {
   statusId: undefined,
   priority: DEFAULT_TASK_PRIORITY,
   dueDate: undefined,
+  labelIds: [],
 };
 
 export const useCreateTaskFormStore = create<CreateTaskFormState>((set) => ({
   ...empty,
   setName: (name) => set({ name }),
   setDescription: (description) => set({ description }),
-  setProjectId: (projectId) => set({ projectId }),
+  setProjectId: (projectId) =>
+    set((state) => ({ projectId, labelIds: state.projectId === projectId ? state.labelIds : [] })),
   setAssigneeId: (assigneeId) => set({ assigneeId }),
   setStatusId: (statusId) => set({ statusId }),
   setPriority: (priority) => set({ priority }),
   setDueDate: (dueDate) => set({ dueDate }),
+  setLabelIds: (labelIds) => set({ labelIds }),
   limitProjects: (allowedProjectIds) =>
     set((state) => {
       if (!allowedProjectIds) return { allowedProjectIds };
@@ -66,7 +71,11 @@ export const useCreateTaskFormStore = create<CreateTaskFormState>((set) => ({
           ? allowedProjectIds[0]
           : undefined;
 
-      return { allowedProjectIds, projectId };
+      return {
+        allowedProjectIds,
+        projectId,
+        labelIds: state.projectId === projectId ? state.labelIds : [],
+      };
     }),
   reset: () => set(empty),
 }));

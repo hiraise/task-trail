@@ -28,6 +28,7 @@ export const tasksTexts = {
   createLabelButton: "Создать",
   labelsLimit: "Не больше 10 меток",
   noLabels: "В проекте пока нет меток",
+  chooseProjectForLabels: "Сначала выберите проект, затем выберите метки",
   subtasks: "Подзадачи",
   subtasksProgress: "{done} из {total}",
   addSubtask: "Добавить подзадачу",
