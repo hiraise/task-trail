@@ -894,7 +894,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
         "422":
-          description: "`ASSIGNEE_NOT_MEMBER`, `TASK_PARENT_INVALID` or `VALIDATION_FAILED`"
+          description: "`ASSIGNEE_NOT_MEMBER`, `TASK_PARENT_INVALID`, `LABEL_UNAVAILABLE` — a label is unknown or of another project, or `VALIDATION_FAILED`"
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
@@ -2436,6 +2436,12 @@ components:
           type: [string, "null"]
           format: uuid
           description: The parent in the same project (ADR-0036); absent or `null` — not a subtask.
+        labelIds:
+          type: [array, "null"]
+          maxItems: 10
+          uniqueItems: true
+          items: { $ref: "#/components/schemas/Uuid" }
+          description: Labels of the new task's project (ADR-0045); absent, empty or `null` — no labels.
     UpdateTaskRequest:
       type: object
       minProperties: 1

@@ -98,6 +98,9 @@ func (s *CreateTaskService) Execute(ctx context.Context, userID string, data dto
 		if err := e.tasks.Create(ctx, task); err != nil {
 			return err
 		}
+		if err := e.setLabels(ctx, task, data.LabelIDs, task.CreatedAt); err != nil {
+			return err
+		}
 		if err := e.record(ctx, e.newEvent.New(task.ID, author.UserID, entity.EventCreated, task.CreatedAt)); err != nil {
 			return err
 		}
@@ -285,6 +288,30 @@ func (s *MoveTaskService) Execute(ctx context.Context, userID, taskID, projectID
 	})
 }
 
+func (e *editor) setLabels(ctx context.Context, task *entity.Task, ids []string, now time.Time) error {
+	labelIDs := make([]entity.LabelID, len(ids))
+	for i, id := range ids {
+		labelIDs[i] = entity.LabelID(id)
+	}
+	labels, err := e.labels.ListByIDs(ctx, task.ProjectID, labelIDs)
+	if err != nil {
+		return err
+	}
+	// The request rejects repeated IDs, so a missing label makes the lengths differ
+	if len(labels) != len(labelIDs) {
+		return domain.ErrLabelUnavailable("taskID", task.ID, "labelIDs", ids)
+	}
+	if err := e.labels.ReplaceForTask(ctx, task.ID, labelIDs); err != nil {
+		return err
+	}
+	set := make([]entity.Label, len(labels))
+	for i, l := range labels {
+		set[i] = *l
+	}
+	task.SetLabels(set, now)
+	return nil
+}
+
 // SetLabelsService replaces the task's labels with labels of its project (ADR-0035); no history event.
 type SetLabelsService struct {
 	editor *editor
@@ -293,27 +320,7 @@ type SetLabelsService struct {
 func (s *SetLabelsService) Execute(ctx context.Context, userID, taskID string, ids []string) (*entity.Task, error) {
 	e := s.editor
 	return e.edit(ctx, userID, taskID, nil, false, func(ctx context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
-		labelIDs := make([]entity.LabelID, len(ids))
-		for i, id := range ids {
-			labelIDs[i] = entity.LabelID(id)
-		}
-		labels, err := e.labels.ListByIDs(ctx, task.ProjectID, labelIDs)
-		if err != nil {
-			return nil, err
-		}
-		// The request rejects repeated IDs, so a missing label makes the lengths differ
-		if len(labels) != len(labelIDs) {
-			return nil, domain.ErrLabelUnavailable("taskID", task.ID, "labelIDs", ids)
-		}
-		if err := e.labels.ReplaceForTask(ctx, task.ID, labelIDs); err != nil {
-			return nil, err
-		}
-		set := make([]entity.Label, len(labels))
-		for i, l := range labels {
-			set[i] = *l
-		}
-		task.SetLabels(set, now)
-		return nil, nil
+		return nil, e.setLabels(ctx, task, ids, now)
 	})
 }
 

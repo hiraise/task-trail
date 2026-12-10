@@ -12,20 +12,22 @@ import (
 )
 
 type createTaskReq struct {
-	ProjectID   string  `json:"projectId" binding:"required,uuid"`
-	Name        string  `json:"name" binding:"required,max=254"`
-	Description *string `json:"description"`
-	AssigneeID  *string `json:"assigneeId" binding:"omitnil,uuid"`
-	StatusID    *string `json:"statusId" binding:"omitnil,taskstatus"`
-	Priority    *string `json:"priority" binding:"omitnil,taskpriority"`
-	DueDate     *string `json:"dueDate" binding:"omitnil,datetime=2006-01-02"`
-	ParentID    *string `json:"parentId" binding:"omitnil,uuid"`
+	ProjectID   string   `json:"projectId" binding:"required,uuid"`
+	Name        string   `json:"name" binding:"required,max=254"`
+	Description *string  `json:"description"`
+	AssigneeID  *string  `json:"assigneeId" binding:"omitnil,uuid"`
+	StatusID    *string  `json:"statusId" binding:"omitnil,taskstatus"`
+	Priority    *string  `json:"priority" binding:"omitnil,taskpriority"`
+	DueDate     *string  `json:"dueDate" binding:"omitnil,datetime=2006-01-02"`
+	ParentID    *string  `json:"parentId" binding:"omitnil,uuid"`
+	LabelIDs    []string `json:"labelIds" binding:"max=10,unique,dive,uuid"`
 }
 
 func (r *createTaskReq) normalize() {
 	normalizeID(&r.ProjectID)
 	normalizeID(r.AssigneeID)
 	normalizeID(r.ParentID)
+	normalizeIDs(r.LabelIDs)
 }
 
 type changeTaskStatusReq struct {
@@ -124,7 +126,7 @@ func BindCreateTask(c *gin.Context) (dto.CreateTask, error) {
 	}
 	return dto.CreateTask{
 		ProjectID: body.ProjectID, Name: body.Name, Description: body.Description, AssigneeID: body.AssigneeID,
-		Status: status, Priority: priority, DueDate: dueDate, ParentID: body.ParentID,
+		Status: status, Priority: priority, DueDate: dueDate, ParentID: body.ParentID, LabelIDs: body.LabelIDs,
 	}, nil
 }
 
