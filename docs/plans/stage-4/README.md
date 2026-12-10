@@ -2,7 +2,7 @@
 
 ## Goal
 
-Ship the eleven approved release items: resolved-task locking and reopen history, a bounded desktop
+Ship the eleven approved release items: resolved-task locking and reopen history, a configurable desktop
 layout, resolved-name styling, the password and drawer fixes, reliable notification reading, direct task
 editing, labels at creation, no self-mention suggestions, a dark theme and live open-board updates.
 Each step fits one session and ships in its own PR into `release/1.0.2`.
@@ -32,8 +32,8 @@ from mention suggestions is a UI bug fix, so those items need no new ADR.
 | [03](03-web-resolved-cards.md) | done | Remaining resolved card titles, parent picker and safe drag/drop |
 | [04](04-server-create-labels.md) | done | Atomic `labelIds` in task creation |
 | [05](05-web-create-labels.md) | done | Label picker in the creation form |
-| [06](06-layout-input-logo-fixes.md) | next | Width cap, password suffix and collapsed service mark |
-| [07](07-notifications-mentions.md) | pending | Optimistic notification reading and no self suggestions |
+| [06](06-layout-input-logo-fixes.md) | done | Browser-local width preference, password suffix and collapsed service mark |
+| [07](07-notifications-mentions.md) | next | Optimistic notification reading and no self suggestions |
 | [08](08-semantic-color-preparation.md) | pending | Token-only colors with unchanged light rendering |
 | [09](09-dark-theme.md) | pending | Complete browser-local dark theme |
 | [10](10-server-board-sse-stream.md) | pending | Authenticated SSE endpoint, bounded hub and proof event |

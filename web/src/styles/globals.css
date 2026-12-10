@@ -89,7 +89,7 @@ body {
 
 body {
   color: var(--foreground);
-  background: var(--background);
+  background: var(--bg-secondary);
   font-family:
     "Manrope",
     system-ui,

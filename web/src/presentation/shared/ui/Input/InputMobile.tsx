@@ -11,7 +11,10 @@ export function InputMobile({ hasError, suffixElement, ...rest }: InputProps) {
   return (
     <div className={styles.inputWrapper}>
       <input
-        className={clsx(styles.input, "body-reg-2", { [styles.error]: hasError })}
+        className={clsx(styles.input, "body-reg-2", {
+          [styles.error]: hasError,
+          [styles.hasSuffix]: Boolean(suffixElement),
+        })}
         id={rest.id}
         {...rest}
       />

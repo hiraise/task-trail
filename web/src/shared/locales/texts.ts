@@ -119,5 +119,9 @@ export const TEXTS = {
     avatarUpdated: "Аватарка обновлена",
     avatarUpdateFailed: "Не удалось обновить аватарку. Попробуйте ещё раз",
     avatarTooLarge: "Файл больше 5 МБ",
+    interface: "Интерфейс",
+    contentWidth: "Ширина интерфейса",
+    contentWidthFull: "Вся ширина",
+    contentWidthFixed: "Фиксированная — 1280 px",
   },
 };

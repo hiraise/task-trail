@@ -78,7 +78,17 @@ desktop from 1025 px.
   (a gray "pill" with an icon in a white circle). The main form button — at the bottom of the page,
   full width.
 - **Tablet and desktop.** `DesktopTemplate`: the `Drawer` sidebar and a column of cards with a 16 px
-  gap. Card: `--bg-card`, radius 12, shadow `--shade-01`, padding 20–24 px.
+  gap. The body backdrop is `--bg-secondary`, the drawer does not shrink and the content can shrink
+  without overflowing. Card: `--bg-card`, radius 12, shadow `--shade-01`, padding 20–24 px. Do not cap
+  individual pages or use `TasksDesktopTemplate`.
+- **Content width.** Profile → «Интерфейс» → «Ширина интерфейса» has two `RadioButton` options:
+  «Вся ширина» (the previous full-screen shell, the default) and «Фиксированная — 1280 px» (the shared
+  shell is centered at `max-width: 1280px`). The choice applies immediately to `DesktopTemplate`, is
+  stored only in this browser under `tasktrail.contentWidth` and follows storage events from other tabs;
+  invalid or unavailable storage falls back to full width. There is no account API field.
+- **Board overflow.** Kanban keeps its 220 px columns and its own `overflow: auto`: at 1200 px the board
+  scrolls internally, while at 1280 px and wider the expanded shell fits all four columns. The document
+  does not scroll horizontally.
 - **The bell** (ADR-0038, artboard F of the stage 3 canvas). On a phone — a round 48 px link with
   `ICONS.bell` between search and the menu pill of `BottomNavBar`; on `/notifications` it is
   `--bg-card` with an `--icon-primary` icon inside a 6 px ring of `--bg-primary-contrast`.
@@ -93,6 +103,11 @@ desktop from 1025 px.
 
 - Fields — `InputFieldMobile` (label above the field, error — `FormFieldError` below it), limits —
   `presentation/shared/forms/fields.ts`, schema — zod.
+- A password suffix is one `IconButton` with the accessible labels «Показать пароль»/«Скрыть пароль».
+  `InputMobile` reserves 44 px on the right and centers the button in a 32 × 32 px suffix wrapper. Keep
+  `type="button"`, mouse-down focus preservation and the caller's `autoComplete`; hide only the native
+  MS reveal/clear controls, never password-manager or autofill UI. The separate auth password field
+  reserves 64 px on the right for its 32 px toggle positioned 16 px from the edge.
 - Layout — `presentation/shared/forms/FormLayout`: `inline` — a form block in a card,
   two columns from 1025 px, «Отменить» and «Сохранить» appear when the form is changed;
   `page` — a separate phone page with the button at the bottom.
@@ -285,3 +300,7 @@ email only. Badges next to the name: «вы», role. One column on a phone, wide
 SVG in `web/src/assets/icons/`, `currentColor` stroke 1.1–1.4 thick on a 24 px grid; registration —
 `shared/config/icons.ts`, rendering — `Icon`. A new icon — in the same style, our own, no third-party
 icon sets.
+
+The expanded drawer uses `LogoMedium.svg` at 210 × 32 px; the collapsed drawer uses the separate
+`LogoMark.svg` at 24 × 24 px, never a scaled or clipped wordmark. Both recolor through `currentColor`
+with `--text-primary`, while the service mark keeps its accent rectangle.

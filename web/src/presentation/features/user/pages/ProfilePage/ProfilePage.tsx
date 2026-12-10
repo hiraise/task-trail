@@ -7,6 +7,7 @@ import { TEXTS } from "@/shared/locales/texts";
 
 import {
   ChangePasswordForm,
+  ContentWidthSettings,
   EmailNotificationsSwitch,
   PersonalDataForm,
   ProfileHero,
@@ -18,8 +19,8 @@ import styles from "./ProfilePage.module.css";
 /**
  * Profile. On a phone: the header, buttons to separate pages for data and password (for an administrator,
  * also to the administrator section: wider, it is in the side menu) and sign-out at the bottom;
- * from 768 px, a card with forms right on the page. The notification emails switch is on both:
- * above sign-out on a phone, the third block of the card wider. CSS switches the layout.
+ * from 768 px, a card with forms right on the page. Notification emails and interface width are on both:
+ * above sign-out on a phone, in the profile card wider. CSS switches the layout.
  */
 export function ProfilePage() {
   const { data: user } = useGetCurrentUser();
@@ -63,6 +64,13 @@ export function ProfilePage() {
         <h4 className={styles.wideOnly}>{notificationsTexts.title}</h4>
         <div className={styles.notificationsBox}>
           <EmailNotificationsSwitch />
+        </div>
+      </div>
+
+      <div className={styles.appearance}>
+        <h4>{TEXTS.profile.interface}</h4>
+        <div className={styles.appearanceBox}>
+          <ContentWidthSettings />
         </div>
       </div>
 

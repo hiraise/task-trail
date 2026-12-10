@@ -6,7 +6,7 @@
   flex-direction: column;
   gap: 24px;
   flex: 1;
-  height: 100dvh;
+  min-height: 100dvh;
 }
 
 .menu {
@@ -26,7 +26,8 @@
   gap: 16px;
 }
 
-.notifications {
+.notifications,
+.appearance {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -37,6 +38,7 @@
   display: none;
 }
 
+/* Bottom navigation spacing stays outside the logout hit area. */
 .logout {
   display: flex;
   flex-direction: row;
@@ -46,8 +48,10 @@
   border: none;
   background-color: transparent;
   color: var(--icon-critical);
+  flex-shrink: 0;
+  min-height: 44px;
   margin-top: auto;
-  padding-bottom: var(--navbar-offset);
+  margin-bottom: var(--navbar-offset);
   cursor: pointer;
 }
 
@@ -58,6 +62,7 @@
 @media (min-width: 768px) {
   .profile {
     height: auto;
+    min-height: 0;
     flex: 1 1 auto;
     gap: 32px;
     overflow-y: auto;
@@ -79,8 +84,13 @@
     padding: 0 24px;
   }
 
-  .notifications {
-    padding: 0 24px 24px;
+  .notifications,
+  .appearance {
+    padding: 0 24px;
+  }
+
+  .appearance {
+    padding-bottom: 24px;
   }
 
   .wideOnly {
@@ -88,7 +98,8 @@
   }
 
   /* The same box as the inline forms (FormLayout.module.css) */
-  .notificationsBox {
+  .notificationsBox,
+  .appearanceBox {
     padding: 20px;
     border-radius: 12px;
     background-color: var(--bg-primary);

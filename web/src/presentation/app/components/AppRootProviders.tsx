@@ -1,5 +1,6 @@
 import { Toaster } from "sonner";
 
+import { ContentWidthProvider } from "./ContentWidthProvider";
 import { GlobalModalProvider } from "./GlobalModalContext";
 import { GlobalModalManager } from "./GlobalModalManager";
 
@@ -7,10 +8,12 @@ export default function AppRootProviders({ children }: Readonly<{ children: Reac
   return (
     <>
       <Toaster position="bottom-right" richColors />
-      <GlobalModalProvider>
-        {children}
-        <GlobalModalManager />
-      </GlobalModalProvider>
+      <ContentWidthProvider>
+        <GlobalModalProvider>
+          {children}
+          <GlobalModalManager />
+        </GlobalModalProvider>
+      </ContentWidthProvider>
     </>
   );
 }

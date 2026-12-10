@@ -38,7 +38,19 @@
   border: 1px solid var(--border-critical);
 }
 
+.input.hasSuffix {
+  padding-right: 44px;
+}
+
+.input[type="password"]::-ms-reveal,
+.input[type="password"]::-ms-clear {
+  display: none;
+}
+
 .suffixWrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 32px;
   height: 32px;
   position: absolute;

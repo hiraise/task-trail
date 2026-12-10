@@ -13,8 +13,6 @@ import { NavItem } from "./NavItem";
 
 const DRAWER_EXPANDED_WIDTH = 258;
 const DRAWER_COLLAPSED_WIDTH = 72;
-const LOGO_EXPANDED_WIDTH = 210;
-const LOGO_COLLAPSED_WIDTH = 24;
 
 export function Drawer() {
   const [isExpanded, setIsExpanded] = useState(true);
@@ -40,14 +38,11 @@ export function Drawer() {
 function Logo({ isExpanded }: { isExpanded: boolean }) {
   return (
     <div className={styles.logoWrapper}>
-      <m.div
-        className={styles.logo}
-        initial={false}
-        animate={{ width: isExpanded ? LOGO_EXPANDED_WIDTH : LOGO_COLLAPSED_WIDTH }}
-        transition={{ duration: 0.3 }}
-      >
-        <Icon as={ICONS.logoMedium} />
-      </m.div>
+      {isExpanded ? (
+        <Icon as={ICONS.logoMedium} className={styles.logoFull} data-testid="drawer-logo-full" />
+      ) : (
+        <Icon as={ICONS.logoMark} className={styles.logoMark} data-testid="drawer-logo-mark" />
+      )}
     </div>
   );
 }
