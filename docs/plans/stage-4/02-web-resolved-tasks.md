@@ -3,7 +3,8 @@
 ## Read first
 
 - [ADR-0008](../../adr/0008-web-architecture.md), [ADR-0028](../../adr/0028-task-activity-feed.md),
-  [ADR-0044](../../adr/0044-resolved-task-read-only.md), the approved task artboards and
+  [ADR-0044](../../adr/0044-resolved-task-read-only.md),
+  [ADR-0049](../../adr/0049-resolved-task-name-styling.md), the approved task artboards and
   `docs/design-system.md`.
 - `TaskInfo`, `TaskPage`, `TaskModal`, `TaskActivity`, `TaskSubtasks`, `TaskAttachments`,
   `useTaskMenuItems` and `useTaskActions`.
@@ -20,11 +21,11 @@ use its generated contract type and the manually mirrored `ApiErrorCode` union m
    has only `task.statusId`, use `useTaskStatuses` through `presentation/shared/hooks/domainHooks.ts`; its
    indefinitely cached query is shared with the detail.
 2. In `TaskInfo.tsx`, use `contentReadOnly` in `whenActive` for assignee, project, priority, due date and
-   labels. Keep `TaskStatusBadge` clickable for reopening. Add `.nameRow`, `.editButton` and `.resolved`
-   *(new)* in its CSS module.
+   labels. Keep `TaskStatusBadge` clickable for reopening. Add `.nameRow` and `.editButton` *(new)* in its
+   CSS module; the open title has no resolved-name class (ADR-0049).
 3. Put an `IconButton` with existing `ICONS.edit` and `TEXTS.tasks.edit` beside the `<h2>`, calling
-   `showEditTask(task)` only when not archived/resolved. Apply line-through to the resolved `<h2>`. Keep
-   the pencil outside `.menu`, which is hidden on phones, and preserve the board modal close-button gap.
+   `showEditTask(task)` only when not archived/resolved. Keep the resolved `<h2>` unstruck (ADR-0049).
+   Keep the pencil outside `.menu`, which is hidden on phones, and preserve the board modal close-button gap.
 4. In `useTaskMenuItems.ts`, call `useTaskStatuses` unconditionally before the existing missing-task early
    return, remove the edit item, and hide make/detach-subtask actions when resolved. Keep archive, restore
    and delete visibility unchanged. `TaskSettingsModal` receives the same filtered mobile menu.
@@ -41,8 +42,9 @@ use its generated contract type and the manually mirrored `ApiErrorCode` union m
 - Add colocated `TaskInfo.test.tsx`, `useTaskMenuItems.test.ts`, `TaskActivity.test.tsx` and
   `EventItem.test.tsx` *(new where absent)*. Seed a real `QueryClient` with `QUERY_KEYS.task.statuses`.
 - Cover resolved field/pencil gating, clickable status, available comments and lifecycle actions, pencil
-  modal opening, the struck detail title, reopen event text and actor/timestamp rendering. Add lightweight
-  page and board-modal integration coverage for the shared behavior.
+  modal opening, the unstruck detail title, reopen event text and actor/timestamp rendering. Add lightweight
+  page and board-modal integration coverage for the shared behavior. Add `KanbanCard.test.tsx` for active,
+  resolved and lifted-card title styling with statuses seeded in a real `QueryClient`.
 - Extend `TaskSubtasks.test.tsx`, `TaskAttachments.test.tsx` and `TaskActivity/feed.test.ts`; verify
   downloads still work with read-only attachments. Add an `errorMessage` test for the new Russian API code.
 - Update `docs/design-system.md` task-detail/subtask/attachment rules and the Russian root `README.md` task

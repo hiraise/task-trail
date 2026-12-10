@@ -25,7 +25,8 @@ for them, not a place for new mockups.
 
 ## Approved stage 4 canvas
 
-The customer approved the [«TaskTrail — этап 4» HTML canvas](mockups/stage-4.html) on 2026-12-09.
+The customer approved the [«TaskTrail — этап 4» HTML canvas](mockups/stage-4.html) on 2026-12-09 and
+its resolved-name adjustment on 2026-12-10 ([ADR-0049](adr/0049-resolved-task-name-styling.md)).
 Its artboards are:
 
 - **A:** A1 «Active task», A2 «Resolved task», A3 «Archived task», A4/A5 «Resolved board modal» at
@@ -136,8 +137,27 @@ on the right.
   Cards take it as a `highlight` prop (`ProjectCard`, `BoardListItem`, `ProjectTask`). Another
   feature shows these cards through `presentation/shared/components/domainComponents.ts`.
 
+## Task detail
+
+Task detail follows ADR-0044, the naming rule in ADR-0049 and artboards A1–A5 of the stage 4 canvas.
+
+- `TaskInfo` derives `contentReadOnly = archived || resolved`. Assignee, project, priority, due date
+  and labels have no click handler in this state. A resolved task keeps `TaskStatusBadge` clickable
+  for reopening; an archived one shows `ArchiveTag` instead.
+- The resolved `<h2>` name stays unstruck (ADR-0049). The `ICONS.edit` `IconButton` with the
+  «Редактировать задачу» label sits beside the name on every width, outside the «…» menu that is
+  hidden on phones. It opens `EditTaskModal` for an active task and is disabled for archived and
+  resolved tasks. The modal keeps its existing right padding for the close button.
+- The task menu has no edit item. Making or detaching a subtask is hidden for a resolved task;
+  archive, restore and delete keep their existing visibility.
+- `TaskActivity.readOnly` remains archive-only: a resolved task accepts new comments and keeps the
+  ordinary comment edit/delete menus. Reopening is the existing `done → open` `status_changed`
+  event, rendered by `EventItem` with actor and timestamp.
+
 ## Task cards
 
+- A resolved `KanbanCard` name is struck through, including the drag overlay; the status comes from the
+  cached `useTaskStatuses` query (ADR-0049).
 - The three task cards — the project, board and search row (`ProjectTask`), the «Мои задачи» card
   (`TaskList`) and the kanban card (`KanbanCard`) — show `TaskMeta` under the name: a `caption-reg`
   line of badges in `--text-secondary`, gap 8 px, wrapping: the priority icon, the due date chip,
@@ -172,7 +192,7 @@ Subtasks (ADR-0036), artboards B and C of the stage 3 canvas.
   `--bg-secondary-2`, radius 12, padding `10px 12px`: the status caption (`ArchiveTag` for an archived
   subtask), the key, the name, the assignee avatar; on a phone the name is under the status and key,
   from 768 px — one line with «…». Quick adding — `Input` and «Создать» in a row; the field clears after
-  each subtask, Escape closes it. Hidden for a subtask; an archived task has no add button.
+  each subtask, Escape closes it. Hidden for a subtask; an archived or resolved task has no add button.
 - A subtask shows «Подзадача DS-12 · Название» (`caption-reg`, `--text-secondary`) as a link above
   its key.
 - `SelectParentModal` — «Выберите родительскую задачу»: a search field «Ключ или название» and a list on
@@ -187,7 +207,7 @@ Attachments (ADR-0037), artboard B of the stage 3 canvas.
   in `TaskModal`: `h4` and «Добавить файл» (`SubmitButton variant="text"` with `ICONS.paperclip`) on the
   right; it opens a file dialog with several files. One column; two when the block is 640 px wide or
   more (a container query: the 1200 page and the kanban modal). Empty — «Файлов пока нет»; an archived
-  task has no add button and its menu keeps only «Скачать».
+  or resolved task has no add button and its menu keeps only «Скачать».
 - A row — padding 8, radius 12, `--bg-secondary-2` on hover: a 48 px preview (`object-fit: cover`,
   radius 8) for JPEG, PNG and WebP, otherwise `ICONS.file` (`--icon-secondary`) on a 48 px
   `--bg-secondary` square; the name (`body-med-2`, one line with «…») over «2,4 МБ · Автор ·

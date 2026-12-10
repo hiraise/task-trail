@@ -17,7 +17,7 @@ application behavior belongs to this step.
    ADR rules and design decisions live in their ADRs or `docs/design-system.md`, not only in this plan.
 2. Run the final acceptance on a clean local stack:
    - complete and reopen a task, verify all resolved guards, comments/downloads/lifecycle actions, struck
-     names, pencil and reopen actor/time;
+     card names, the unstruck open-task title, pencil and reopen actor/time;
    - create labeled tasks from project and board, including project switching and a new label;
    - check centered wide layouts, password visibility controls and collapsed service mark;
    - read one/all notifications with immediate badges and verify no self-mention suggestion;

@@ -11,11 +11,12 @@ Each step fits one session and ships in its own PR into `release/1.0.2`.
 
 | ADR | Scope |
 | --- | --- |
-| [ADR-0044](../../adr/0044-resolved-task-read-only.md) | Resolved tasks, reopening, resolved names and the edit pencil |
+| [ADR-0044](../../adr/0044-resolved-task-read-only.md) | Resolved tasks, reopening and the edit pencil |
 | [ADR-0045](../../adr/0045-task-creation-labels.md) | Atomic labels in task creation |
 | [ADR-0046](../../adr/0046-browser-color-theme.md) | Browser-local light, dark and system themes |
 | [ADR-0047](../../adr/0047-board-sse.md) | One-server SSE invalidation channel for an open board |
 | [ADR-0048](../../adr/0048-html-design-mockups.md) | Repository HTML canvas for the stage mockups |
+| [ADR-0049](../../adr/0049-resolved-task-name-styling.md) | Resolved names on cards, unstruck open-task title |
 
 ADR-0044…0047 start as `Proposed`; step 00 changes them to `Accepted` only after the customer approves
 their text and the mockups. Notification reading stays per item plus «Прочитать все», and excluding oneself
@@ -27,8 +28,8 @@ from mention suggestions is a UI bug fix, so those items need no new ADR.
 | --- | --- | --- |
 | [00](00-design-and-adr-approval.md) | done | Approved mockups and accepted ADRs |
 | [01](01-server-resolved-tasks.md) | done | Contract and server guard for resolved tasks |
-| [02](02-web-resolved-tasks.md) | next | Resolved-task detail UI, comments, reopen feed and pencil |
-| [03](03-web-resolved-cards.md) | pending | Resolved card titles, parent picker and safe drag/drop |
+| [02](02-web-resolved-tasks.md) | done | Resolved-task detail UI, kanban names, comments, reopen feed and pencil |
+| [03](03-web-resolved-cards.md) | next | Remaining resolved card titles, parent picker and safe drag/drop |
 | [04](04-server-create-labels.md) | pending | Atomic `labelIds` in task creation |
 | [05](05-web-create-labels.md) | pending | Label picker in the creation form |
 | [06](06-layout-input-logo-fixes.md) | pending | Width cap, password suffix and collapsed service mark |
@@ -67,7 +68,7 @@ in order.
 Step 00 produces the linked [HTML canvas](../../mockups/stage-4.html) with artboards at 393, 768 and 1200+ px:
 
 - active, resolved and archived task page/modal, including the pencil, disabled fields, available
-  comments, struck names, status change and the reopen history row;
+  comments, struck card names with an unstruck open-task title, status change and the reopen history row;
 - the create-task form with selected labels, its picker and the no-project state;
 - expanded and collapsed drawer, centered wide shell and a four-column board with internal overflow;
 - profile password fields and the appearance selector;
