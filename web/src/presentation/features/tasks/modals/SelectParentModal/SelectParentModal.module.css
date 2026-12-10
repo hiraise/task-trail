@@ -33,8 +33,16 @@
   cursor: pointer;
 }
 
-.row:hover {
+.row:not(:disabled):hover {
   background-color: var(--bg-tertiary);
+}
+
+.row:disabled {
+  cursor: default;
+}
+
+.resolved {
+  text-decoration: line-through;
 }
 
 .key,

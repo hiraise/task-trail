@@ -63,6 +63,10 @@
   overflow-wrap: anywhere;
 }
 
+.resolved {
+  text-decoration: line-through;
+}
+
 .add {
   align-self: flex-start;
   gap: 4px;

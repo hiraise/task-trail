@@ -29,8 +29,8 @@ from mention suggestions is a UI bug fix, so those items need no new ADR.
 | [00](00-design-and-adr-approval.md) | done | Approved mockups and accepted ADRs |
 | [01](01-server-resolved-tasks.md) | done | Contract and server guard for resolved tasks |
 | [02](02-web-resolved-tasks.md) | done | Resolved-task detail UI, kanban names, comments, reopen feed and pencil |
-| [03](03-web-resolved-cards.md) | next | Remaining resolved card titles, parent picker and safe drag/drop |
-| [04](04-server-create-labels.md) | pending | Atomic `labelIds` in task creation |
+| [03](03-web-resolved-cards.md) | done | Remaining resolved card titles, parent picker and safe drag/drop |
+| [04](04-server-create-labels.md) | next | Atomic `labelIds` in task creation |
 | [05](05-web-create-labels.md) | pending | Label picker in the creation form |
 | [06](06-layout-input-logo-fixes.md) | pending | Width cap, password suffix and collapsed service mark |
 | [07](07-notifications-mentions.md) | pending | Optimistic notification reading and no self suggestions |

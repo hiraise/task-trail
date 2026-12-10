@@ -46,7 +46,12 @@ export function KanbanBoard({ board }: { board: Board }) {
   const membersByProject = useProjectsMemberIds(activeProjectIds);
   const lanes = useMemo(() => buildLanes(board), [board]);
   const { collapsed, toggle } = useCollapsedLanes(board.id);
-  const dnd = useKanbanDragDrop({ boardId: board.id, tasks: tasks ?? [], membersByProject });
+  const dnd = useKanbanDragDrop({
+    boardId: board.id,
+    tasks: tasks ?? [],
+    statuses: statuses ?? [],
+    membersByProject,
+  });
   const openCreateTask = useOpenCreateTask();
   const { showTask } = useGlobalModals();
   const navigate = useNavigate();
