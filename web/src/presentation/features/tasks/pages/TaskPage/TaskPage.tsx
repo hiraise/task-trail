@@ -25,6 +25,7 @@ export function TaskPage({ taskId }: { taskId: TaskId }) {
   const { menuItems } = useTaskMenuItems(data?.task);
   const { showTaskSettings } = useGlobalModals();
   const archived = data ? isTaskArchived(data.task) : false;
+  const contentReadOnly = archived || !!data?.status?.isResolved;
 
   useProjectInPath(data?.task.projectId, taskId);
 
@@ -41,11 +42,11 @@ export function TaskPage({ taskId }: { taskId: TaskId }) {
               menuItems={menuItems}
             />
           </section>
-          <TaskSubtasks task={data.task} readOnly={archived} className={styles.section} />
+          <TaskSubtasks task={data.task} readOnly={contentReadOnly} className={styles.section} />
           <TaskAttachments
             task={data.task}
             role={data.project.role}
-            readOnly={archived}
+            readOnly={contentReadOnly}
             className={styles.section}
           />
           <section className={styles.section}>

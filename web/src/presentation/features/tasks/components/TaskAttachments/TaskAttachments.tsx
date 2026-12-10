@@ -17,7 +17,7 @@ interface TaskAttachmentsProps {
   task: Task;
   /** The current user's role in the task's project: who may delete others' files */
   role: ProjectRole;
-  /** An archived task: files are downloaded, nothing is added or deleted (ADR-0027) */
+  /** An archived or resolved task: files are downloaded, nothing is added or deleted */
   readOnly: boolean;
   /** The card around the block: the page section or the modal section */
   className?: string;

@@ -21,7 +21,7 @@ interface TaskFieldProps {
   children?: ReactNode;
   /** The value for screen readers when `children` draw it */
   ariaValue?: string;
-  /** No handler — the field is read-only, like in an archived task (ADR-0027) */
+  /** No handler — the field is read-only, like in an archived or resolved task */
   onClick?: () => void;
 }
 

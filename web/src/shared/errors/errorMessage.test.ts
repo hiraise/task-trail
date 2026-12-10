@@ -10,6 +10,12 @@ describe("errorMessage", () => {
     expect(errorMessage(error, "запасной")).toBe("Неверная почта или пароль");
   });
 
+  it("explains how to edit a task completed by another collaborator", () => {
+    const error = new AppError(AppErrorType.VALIDATION, "resolved", { code: "TASK_RESOLVED" });
+
+    expect(errorMessage(error, "запасной")).toBe("Задача завершена — сначала откройте её снова");
+  });
+
   it("a code without text and a foreign error — fallback text", () => {
     const internal = new AppError(AppErrorType.SERVER, "boom", { code: "INTERNAL" });
 

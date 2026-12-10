@@ -1,4 +1,5 @@
 import { isTaskArchived, type Task } from "@/domain/models/Task";
+import { useTaskStatuses } from "@/presentation/shared/hooks/domainHooks";
 import { useGlobalModals } from "@/presentation/shared/hooks/useGlobalModals";
 import type { MenuItem } from "@/presentation/shared/ui/DropdownMenu";
 import { ICONS } from "@/shared/config/icons";
@@ -15,22 +16,17 @@ import { useSetTaskArchived } from "./useSetTaskArchived";
  * (ADR-0027).
  */
 export const useTaskMenuItems = (task?: Task) => {
+  const { data: statuses } = useTaskStatuses();
   const { mutate: deleteTask } = useDeleteTask();
   const { mutate: setArchived } = useSetTaskArchived();
   const { mutate: changeParent } = useChangeTaskParent();
-  const { showEditTask, showMoveToArchive, showDeleteItem, showSelectParent } = useGlobalModals();
+  const { showMoveToArchive, showDeleteItem, showSelectParent } = useGlobalModals();
 
   if (!task || task.projectArchived) return { menuItems: [] };
 
   const archived = isTaskArchived(task);
+  const resolved = !!statuses?.find((status) => status.id === task.statusId)?.isResolved;
   const menuItems: MenuItem[] = [
-    {
-      label: TEXTS.tasks.edit,
-      icon: ICONS.edit,
-      color: "var(--icon-tertiary)",
-      onClick: () => showEditTask(task),
-      isVisible: !archived,
-    },
     {
       // One level (ADR-0036). subtasksTotal skips archived subtasks: for a task with only archived
       // ones the server answers 422 TASK_PARENT_INVALID, and the toast shows its text
@@ -42,14 +38,14 @@ export const useTaskMenuItems = (task?: Task) => {
 
         if (parent) changeParent({ taskId: task.id, parentId: parent.id });
       },
-      isVisible: !archived && !task.parentId && task.subtasksTotal === 0,
+      isVisible: !archived && !resolved && !task.parentId && task.subtasksTotal === 0,
     },
     {
       label: tasksTexts.detachFromParent,
       icon: ICONS.subtasks,
       color: "var(--icon-tertiary)",
       onClick: () => changeParent({ taskId: task.id, parentId: null }),
-      isVisible: !archived && !!task.parentId,
+      isVisible: !archived && !resolved && !!task.parentId,
     },
     {
       label: TEXTS.tasks.moveToArchive,

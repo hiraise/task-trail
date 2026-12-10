@@ -31,6 +31,10 @@
   overflow-wrap: anywhere;
 }
 
+.resolved {
+  text-decoration: line-through;
+}
+
 .meta {
   margin-top: 4px;
 }

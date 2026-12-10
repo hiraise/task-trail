@@ -77,6 +77,15 @@ describe("TaskSubtasks", () => {
     expect(screen.queryByRole("button", { name: "Добавить подзадачу" })).not.toBeInTheDocument();
   });
 
+  it("keeps subtask links available for a read-only task", () => {
+    subtasks = [task({ id: "s1", key: "DS-13", name: "Строка TaskMeta", parentId: "parent" })];
+
+    render(<TaskSubtasks task={task({ subtasksTotal: 1 })} readOnly />);
+
+    expect(screen.getByRole("link", { name: /DS-13.*Строка TaskMeta/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Добавить подзадачу" })).not.toBeInTheDocument();
+  });
+
   it("the add field creates a subtask of this task and stays open", async () => {
     const user = userEvent.setup();
 

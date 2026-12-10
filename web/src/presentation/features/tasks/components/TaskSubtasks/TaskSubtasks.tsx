@@ -21,7 +21,7 @@ import styles from "./TaskSubtasks.module.css";
 
 interface TaskSubtasksProps {
   task: Task;
-  /** An archived task: rows stay links, nothing is added */
+  /** An archived or resolved task: rows stay links, nothing is added */
   readOnly: boolean;
   /** The card around the block: the page section or the modal section */
   className?: string;
