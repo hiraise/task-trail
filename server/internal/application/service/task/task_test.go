@@ -352,6 +352,17 @@ func TestSetLabels(t *testing.T) {
 			t.Fatalf("err = %v", err)
 		}
 	})
+
+	t.Run("an unknown label", func(t *testing.T) {
+		module, d := newModule(t)
+		txtest.Expect(d.tx)
+		expectLock(d)
+		d.labels.EXPECT().ListByIDs(txtest.InTx, designID, []entity.LabelID{"a1", "f1"}).Return(nil, nil)
+		_, err := module.SetLabels.Execute(context.Background(), string(userID), string(taskID), []string{"a1", "f1"})
+		if !domain.HasCode(err, domain.LabelUnavailable) {
+			t.Fatalf("err = %v", err)
+		}
+	})
 }
 
 // A move to the task's own project changes nothing: no new number, the task stays as it was (ADR-0026).
@@ -384,38 +395,81 @@ func TestMoveToForeignProject(t *testing.T) {
 }
 
 // A project member creates a task under the project lock: the number comes from the project counter,
-// the status is open, the author is the member.
+// the status is open, the author is the member. Labels are linked before the event and notification.
 func TestCreateTask(t *testing.T) {
-	module, d := newModule(t)
-	txtest.Expect(d.tx)
-	ivan := string(ivanID)
-	gomock.InOrder(
-		d.projects.EXPECT().GetForUpdate(txtest.InTx, designID).Return(project(designID), nil),
-		d.members.EXPECT().Get(txtest.InTx, designID, userID).Return(member(designID, userID), nil),
-		d.members.EXPECT().Get(txtest.InTx, designID, ivanID).Return(member(designID, ivanID), nil),
-		d.projects.EXPECT().NextTaskNumber(txtest.InTx, designID).Return(3, nil),
-		d.tasks.EXPECT().Create(txtest.InTx, gomock.Any()).Return(nil),
-	)
-	events := d.expectEvents(1)
-	notifications := d.expectNotifications()
-	description := "Основная кнопка"
-	dueDate := entity.NewDueDate(2026, time.October, 30)
-	got, err := module.Create.Execute(context.Background(), string(userID),
-		dto.CreateTask{ProjectID: string(designID), Name: "Кнопка", Description: &description, AssigneeID: &ivan, Status: entity.StatusInProgress, DueDate: &dueDate})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.ID == "" || got.ProjectID != designID || got.Number != 3 || got.Key() != "DS-3" || got.Name != "Кнопка" || *got.Description != description ||
-		got.Status != entity.StatusInProgress || got.Priority != entity.PriorityNormal || got.AuthorID != userID || *got.AssigneeID != ivanID ||
-		!entity.SameDueDate(got.DueDate, &dueDate) || !got.CreatedAt.Equal(now) || !got.UpdatedAt.Equal(now) {
-		t.Fatalf("task: %+v", got)
-	}
-	if e := (*events)[0]; e.Kind != entity.EventCreated || e.TaskID != got.ID || e.ActorID != userID || !e.CreatedAt.Equal(now) {
-		t.Errorf("event %+v", e)
-	}
-	if n := *notifications; len(n) != 1 || n[0].Kind != entity.NotifyAssigned || n[0].UserID != ivanID || n[0].TaskID != got.ID ||
-		*n[0].ActorID != userID || !n[0].CreatedAt.Equal(now) {
-		t.Errorf("notifications %+v", n)
+	t.Run("with labels", func(t *testing.T) {
+		module, d := newModule(t)
+		txtest.Expect(d.tx)
+		ivan := string(ivanID)
+		ids := []entity.LabelID{"b1", "a1", "c1"}
+		ui := &entity.Label{ID: "b1", ProjectID: designID, Name: "ui"}
+		bug := &entity.Label{ID: "a1", ProjectID: designID, Name: "Баг"}
+		api := &entity.Label{ID: "c1", ProjectID: designID, Name: "API"}
+		var labeledTaskID entity.TaskID
+		gomock.InOrder(
+			d.projects.EXPECT().GetForUpdate(txtest.InTx, designID).Return(project(designID), nil),
+			d.members.EXPECT().Get(txtest.InTx, designID, userID).Return(member(designID, userID), nil),
+			d.members.EXPECT().Get(txtest.InTx, designID, ivanID).Return(member(designID, ivanID), nil),
+			d.projects.EXPECT().NextTaskNumber(txtest.InTx, designID).Return(3, nil),
+			d.tasks.EXPECT().Create(txtest.InTx, gomock.Any()).Return(nil),
+			d.labels.EXPECT().ListByIDs(txtest.InTx, designID, ids).Return([]*entity.Label{bug, ui, api}, nil),
+			d.labels.EXPECT().ReplaceForTask(txtest.InTx, gomock.Any(), ids).DoAndReturn(func(_ context.Context, id entity.TaskID, _ []entity.LabelID) error {
+				labeledTaskID = id
+				return nil
+			}),
+		)
+		events := d.expectEvents(1)
+		notifications := d.expectNotifications()
+		description := "Основная кнопка"
+		dueDate := entity.NewDueDate(2026, time.October, 30)
+		got, err := module.Create.Execute(context.Background(), string(userID),
+			dto.CreateTask{ProjectID: string(designID), Name: "Кнопка", Description: &description, AssigneeID: &ivan, Status: entity.StatusInProgress, DueDate: &dueDate, LabelIDs: []string{"b1", "a1", "c1"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.ID == "" || got.ProjectID != designID || got.Number != 3 || got.Key() != "DS-3" || got.Name != "Кнопка" || *got.Description != description ||
+			got.Status != entity.StatusInProgress || got.Priority != entity.PriorityNormal || got.AuthorID != userID || *got.AssigneeID != ivanID ||
+			!entity.SameDueDate(got.DueDate, &dueDate) || !got.CreatedAt.Equal(now) || !got.UpdatedAt.Equal(now) || labeledTaskID != got.ID {
+			t.Fatalf("task: %+v", got)
+		}
+		if len(got.Labels) != 3 || got.Labels[0].Name != "API" || got.Labels[1].Name != "ui" || got.Labels[2].Name != "Баг" {
+			t.Fatalf("labels: %+v", got.Labels)
+		}
+		if e := (*events)[0]; e.Kind != entity.EventCreated || e.TaskID != got.ID || e.ActorID != userID || !e.CreatedAt.Equal(now) {
+			t.Errorf("event %+v", e)
+		}
+		if n := *notifications; len(n) != 1 || n[0].Kind != entity.NotifyAssigned || n[0].UserID != ivanID || n[0].TaskID != got.ID ||
+			*n[0].ActorID != userID || !n[0].CreatedAt.Equal(now) {
+			t.Errorf("notifications %+v", n)
+		}
+	})
+
+	for _, c := range []struct {
+		name  string
+		found []*entity.Label
+	}{
+		{name: "unknown label"},
+		{name: "foreign label", found: []*entity.Label{{ID: "a1", ProjectID: designID, Name: "Баг"}}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			module, d := newModule(t)
+			txtest.Expect(d.tx)
+			ivan := string(ivanID)
+			ids := []string{"a1", "f1"}
+			gomock.InOrder(
+				d.projects.EXPECT().GetForUpdate(txtest.InTx, designID).Return(project(designID), nil),
+				d.members.EXPECT().Get(txtest.InTx, designID, userID).Return(member(designID, userID), nil),
+				d.members.EXPECT().Get(txtest.InTx, designID, ivanID).Return(member(designID, ivanID), nil),
+				d.projects.EXPECT().NextTaskNumber(txtest.InTx, designID).Return(3, nil),
+				d.tasks.EXPECT().Create(txtest.InTx, gomock.Any()).Return(nil),
+				d.labels.EXPECT().ListByIDs(txtest.InTx, designID, []entity.LabelID{"a1", "f1"}).Return(c.found, nil),
+			)
+			_, err := module.Create.Execute(context.Background(), string(userID),
+				dto.CreateTask{ProjectID: string(designID), Name: "Кнопка", AssigneeID: &ivan, LabelIDs: ids})
+			if !domain.HasCode(err, domain.LabelUnavailable) {
+				t.Fatalf("err = %v", err)
+			}
+		})
 	}
 }
 

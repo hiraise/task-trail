@@ -342,6 +342,10 @@ export type CreateTaskRequest = {
      * The parent in the same project (ADR-0036); absent or `null` — not a subtask.
      */
     parentId?: string | null;
+    /**
+     * Labels of the new task's project (ADR-0045); absent, empty or `null` — no labels.
+     */
+    labelIds?: Array<Uuid> | null;
 };
 
 export type UpdateTaskRequest = {
@@ -2021,7 +2025,7 @@ export type CreateTaskErrors = {
      */
     409: ApiError;
     /**
-     * `ASSIGNEE_NOT_MEMBER`, `TASK_PARENT_INVALID` or `VALIDATION_FAILED`
+     * `ASSIGNEE_NOT_MEMBER`, `TASK_PARENT_INVALID`, `LABEL_UNAVAILABLE` — a label is unknown or of another project, or `VALIDATION_FAILED`
      */
     422: ApiError;
     /**

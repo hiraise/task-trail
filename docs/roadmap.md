@@ -16,10 +16,11 @@ in [AGENTS.md](../AGENTS.md), step-by-step plans — in `docs/plans/`
   ([ADR-0038](adr/0038-notifications.md)), mentions in comments with member suggestions after «@»
   ([ADR-0039](adr/0039-comment-mentions.md)). Plans of finished stages are deleted
   ([ADR-0041](adr/0041-delete-finished-stage-plans.md)).
-  Next — [stage 4](plans/stage-4/README.md), step 04: atomic labels in task creation. Steps 01–03 are
-  done (2026-12-10): the resolved-task contract and transactional server guard, read-only web detail
-  with reopen history, consistent resolved card/row names, disabled resolved parent candidates and
-  atomic kanban drop eligibility are covered by tests.
+  Next — [stage 4](plans/stage-4/README.md), step 05: the label picker in the task creation form.
+  Steps 01–04 are done (2026-12-10): the resolved-task contract and transactional server guard,
+  read-only web detail with reopen history, consistent resolved card/row names, disabled resolved parent
+  candidates and atomic kanban drop eligibility are covered by tests. Task creation now accepts project
+  `labelIds` and atomically persists their links, creation event and assignment notification.
 - **Server** (`server/`) implements the whole API contract `api/openapi.yaml` (conventions —
   [ADR-0018](adr/0018-api-conventions.md)): sign-in, the first account and invitations, password
   reset; users and files; projects with keys and members; fixed statuses and tasks with keys;

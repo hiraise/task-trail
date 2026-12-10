@@ -3,6 +3,7 @@ package v1_test
 import (
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -161,6 +162,100 @@ func TestLabelValidation(t *testing.T) {
 		if _, ok := apiErr.Details[c.field]; !ok {
 			t.Errorf("%s %v: details lack %s: %v", c.method, c.body, c.field, apiErr.Details)
 		}
+	}
+}
+
+// Creation accepts zero to ten labels of the task's project in the same transaction (ADR-0045).
+func TestCreateTaskWithLabels(t *testing.T) {
+	s := apitest.New(t, contract.Load(t))
+	registerAdmin(t, s)
+	design := createProject(t, s, "Дизайн").Project
+	other := createProject(t, s, "Бэкенд").Project.ID
+	bug := createLabel(t, s, design.ID, "Баг", "red")
+	api := createLabel(t, s, design.ID, "API", "blue")
+	foreign := createLabel(t, s, other, "Чужая", "gray")
+	asAdmin := session(t, s, "admin@example.com")
+	ivan := signUp(t, s, design.ID, "ivan@example.com", "Иван")
+
+	create := func(body map[string]any) task {
+		t.Helper()
+		rec := asAdmin.Do(http.MethodPost, "/v1/tasks", body)
+		apitest.RequireStatus(t, rec, http.StatusCreated)
+		return apitest.Decode[task](t, rec)
+	}
+	for name, body := range map[string]map[string]any{
+		"absent": {"projectId": design.ID, "name": "Без поля"},
+		"empty":  {"projectId": design.ID, "name": "Пустой список", "labelIds": []string{}},
+		"null":   {"projectId": design.ID, "name": "Нет меток", "labelIds": nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			created := create(body)
+			if created.Labels == nil || len(created.Labels) != 0 {
+				t.Fatalf("created labels: %#v", created.Labels)
+			}
+			if persisted := getTask(t, asAdmin, created.ID); persisted.Labels == nil || len(persisted.Labels) != 0 {
+				t.Fatalf("persisted labels: %#v", persisted.Labels)
+			}
+		})
+	}
+
+	created := create(map[string]any{
+		"projectId": design.ID, "name": "Готовая кнопка", "statusId": "done",
+		"labelIds": []string{bug.ID, strings.ToUpper(api.ID)},
+	})
+	if created.StatusID != "done" || taskLabelNames(created) != "API,Баг" || created.Labels[0].ID != api.ID || created.CreatedAt != created.UpdatedAt {
+		t.Fatalf("created with labels: %+v", created)
+	}
+	if persisted := getTask(t, asAdmin, created.ID); taskLabelNames(persisted) != "API,Баг" {
+		t.Fatalf("persisted labels: %+v", persisted.Labels)
+	}
+
+	before := listTasks(t, asAdmin, "/v1/projects/"+design.ID+"/tasks")
+	if len(before) != 4 || tasksCount(t, asAdmin, design.ID) != 4 {
+		t.Fatalf("tasks before failures: %v", before)
+	}
+	eleven := make([]string, 11)
+	for i := range eleven {
+		eleven[i] = fmt.Sprintf("5f0c1b52-8d4e-4a8b-9c7e-2b1d3f4a5c%02d", i)
+	}
+	for name, c := range map[string]struct {
+		ids   any
+		field string
+	}{
+		"eleven":         {ids: eleven, field: "labelIds"},
+		"duplicates":     {ids: []string{bug.ID, strings.ToUpper(bug.ID)}, field: "labelIds"},
+		"malformed UUID": {ids: []string{"not-a-uuid"}, field: "labelIds[0]"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			apiErr := apitest.RequireError(t, asAdmin.Do(http.MethodPost, "/v1/tasks", map[string]any{
+				"projectId": design.ID, "name": "Неверные метки", "labelIds": c.ids,
+			}), http.StatusUnprocessableEntity, "VALIDATION_FAILED")
+			if _, ok := apiErr.Details[c.field]; !ok {
+				t.Errorf("details lack %s: %v", c.field, apiErr.Details)
+			}
+		})
+	}
+
+	unknown := "5f0c1b52-8d4e-4a8b-9c7e-2b1d3f4a5c6e"
+	for name, ids := range map[string][]string{
+		"unknown": {unknown},
+		"foreign": {bug.ID, foreign.ID},
+	} {
+		t.Run(name, func(t *testing.T) {
+			apitest.RequireError(t, asAdmin.Do(http.MethodPost, "/v1/tasks", map[string]any{
+				"projectId": design.ID, "name": "Откат", "assigneeId": ivan.ID, "labelIds": ids,
+			}), http.StatusUnprocessableEntity, "LABEL_UNAVAILABLE")
+		})
+	}
+	if after := listTasks(t, asAdmin, "/v1/projects/"+design.ID+"/tasks"); !slices.Equal(after, before) {
+		t.Fatalf("tasks after rollback: got %v, want %v", after, before)
+	}
+	if count := tasksCount(t, asAdmin, design.ID); count != 4 {
+		t.Fatalf("tasks count after rollback: %d", count)
+	}
+	requireNotifications(t, s)
+	if next := create(map[string]any{"projectId": design.ID, "name": "После отката"}); next.Number != 5 {
+		t.Fatalf("next task after rollback: %+v", next)
 	}
 }
 
