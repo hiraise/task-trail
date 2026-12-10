@@ -32,3 +32,7 @@
   overflow-wrap: anywhere;
   color: var(--text-primary);
 }
+
+.resolved {
+  text-decoration: line-through;
+}

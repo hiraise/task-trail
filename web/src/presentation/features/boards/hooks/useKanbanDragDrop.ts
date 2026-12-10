@@ -3,12 +3,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
 
 import type { Task } from "@/domain/models/Task";
+import type { TaskStatus } from "@/domain/models/TaskStatus";
 import type { BoardId, ProjectId, TaskId, UserId } from "@/domain/types";
 import { QUERY_KEYS } from "@/shared/constants/queryKeys";
 
 import { useChangeTaskAssignee, useChangeTaskStatus } from "../../tasks/hooks";
 import type { Cell } from "../components/KanbanBoard/kanban";
-import { applyMoves, canDropInLane, isInCell, moveToCell } from "../components/KanbanBoard/kanban";
+import { applyMoves, canDropTask, isInCell, moveToCell } from "../components/KanbanBoard/kanban";
 
 /** What a droppable cell carries in `data`; a draggable card carries `{ task }`. */
 export interface KanbanCellData {
@@ -19,6 +20,8 @@ interface KanbanDragDropOptions {
   boardId: BoardId;
   /** Board tasks from the server, newest first */
   tasks: Task[];
+  /** Fixed statuses: resolved columns restrict which combined mutations are safe */
+  statuses: TaskStatus[];
   /** Members of the board's projects: a lane of a non-member takes no drop */
   membersByProject: ReadonlyMap<ProjectId, ReadonlySet<UserId>>;
 }
@@ -28,7 +31,7 @@ interface KanbanDragDropOptions {
  * shows where it will land, a dropped one stays there while the requests run — the status first,
  * then the assignee (ADR-0002). On an error the card goes back; the task hooks show the toast.
  */
-export function useKanbanDragDrop({ boardId, tasks, membersByProject }: KanbanDragDropOptions) {
+export function useKanbanDragDrop({ boardId, tasks, statuses, membersByProject }: KanbanDragDropOptions) {
   const queryClient = useQueryClient();
   const { mutateAsync: changeStatus } = useChangeTaskStatus();
   const { mutateAsync: changeAssignee } = useChangeTaskAssignee();
@@ -65,6 +68,8 @@ export function useKanbanDragDrop({ boardId, tasks, membersByProject }: KanbanDr
 
   const commit = useCallback(
     async (task: Task, cell: Cell) => {
+      if (!canDropTask(task, cell, statuses, membersByProject)) return;
+
       const moved = moveToCell(task, cell);
 
       setPending((prev) => new Map(prev).set(task.id, moved));
@@ -87,7 +92,7 @@ export function useKanbanDragDrop({ boardId, tasks, membersByProject }: KanbanDr
         });
       }
     },
-    [changeStatus, changeAssignee, storeInBoard],
+    [changeStatus, changeAssignee, storeInBoard, statuses, membersByProject],
   );
 
   const reset = useCallback(() => {
@@ -106,12 +111,12 @@ export function useKanbanDragDrop({ boardId, tasks, membersByProject }: KanbanDr
     ({ over }: DragOverEvent) => {
       const cell = (over?.data.current as KanbanCellData | undefined)?.cell;
 
-      // A lane of a person outside the task's project shows no drop place: the card stays
+      // A forbidden combined mutation or a non-member's lane shows no drop place: the card stays
       setOverCell(
-        activeTask && cell && canDropInLane(activeTask, cell.laneKey, membersByProject) ? cell : undefined,
+        activeTask && cell && canDropTask(activeTask, cell, statuses, membersByProject) ? cell : undefined,
       );
     },
-    [activeTask, membersByProject],
+    [activeTask, statuses, membersByProject],
   );
 
   const onDragEnd = useCallback(

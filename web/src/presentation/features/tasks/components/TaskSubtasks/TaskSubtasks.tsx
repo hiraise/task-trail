@@ -110,7 +110,9 @@ function SubtaskRow({ subtask, status, assignee }: SubtaskRowProps) {
           {subtask.archivedAt ? <ArchiveTag /> : <TaskStatusBadge status={status} />}
           <span className={clsx("caption-reg", styles.secondary, styles.key)}>{subtask.key}</span>
         </span>
-        <span className={clsx("body-reg-2", styles.name)}>{subtask.name}</span>
+        <span className={clsx("body-reg-2", styles.name, status?.isResolved && styles.resolved)}>
+          {subtask.name}
+        </span>
       </span>
       <UserAvatar
         variant="small"

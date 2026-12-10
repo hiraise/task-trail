@@ -156,8 +156,14 @@ Task detail follows ADR-0044, the naming rule in ADR-0049 and artboards A1–A5 
 
 ## Task cards
 
-- A resolved `KanbanCard` name is struck through, including the drag overlay; the status comes from the
-  cached `useTaskStatuses` query (ADR-0049).
+- A resolved task name is struck through on every card and row: `ProjectTask`, the «Мои задачи»
+  `TaskList`, `KanbanCard` including the drag overlay, `TaskSubtasks` and `SelectParentModal`; the status
+  comes from the cached `useTaskStatuses` query. The open task title and notification captions stay
+  unstruck (ADR-0049).
+- `canDropTask` accepts the whole kanban drop before optimistic movement or either request. A resolved
+  card cannot change only its lane, and entering a resolved column with an assignee change is rejected;
+  entering it with the same assignee and reopening with a lane change are allowed. Reopening commits
+  status before assignee, and the project lane-membership rules stay unchanged (ADR-0044).
 - The three task cards — the project, board and search row (`ProjectTask`), the «Мои задачи» card
   (`TaskList`) and the kanban card (`KanbanCard`) — show `TaskMeta` under the name: a `caption-reg`
   line of badges in `--text-secondary`, gap 8 px, wrapping: the priority icon, the due date chip,
@@ -197,7 +203,7 @@ Subtasks (ADR-0036), artboards B and C of the stage 3 canvas.
   its key.
 - `SelectParentModal` — «Выберите родительскую задачу»: a search field «Ключ или название» and a list on
   `--bg-secondary` (radius 8), rows of a `caption-reg` key over a `body-reg-2` name; a tap chooses, on
-  768+ only «Отменить» below.
+  768+ only «Отменить» below. Resolved candidates stay visible and readable but are disabled.
 
 ## Attachments
 

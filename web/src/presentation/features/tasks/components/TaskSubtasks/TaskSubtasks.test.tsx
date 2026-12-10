@@ -27,7 +27,12 @@ vi.mock("../../../projects/hooks", () => ({
 
 vi.mock("../../hooks", () => ({
   useSubtasks: () => ({ data: subtasks }),
-  useTaskStatuses: () => ({ data: [{ id: "open", name: "Открыта", isResolved: false }] }),
+  useTaskStatuses: () => ({
+    data: [
+      { id: "open", name: "Открыта", isResolved: false },
+      { id: "done", name: "Готово", isResolved: true },
+    ],
+  }),
   useCreateSubtask: () => ({ mutate: createSubtask, isPending: false }),
 }));
 
@@ -68,6 +73,16 @@ describe("TaskSubtasks", () => {
 
     expect(screen.getByText("2 из 5")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /DS-13.*Строка TaskMeta/ })).toBeInTheDocument();
+  });
+
+  it("strikes a resolved subtask name", () => {
+    subtasks = [
+      task({ id: "s1", key: "DS-13", name: "Решённая подзадача", parentId: "parent", statusId: "done" }),
+    ];
+
+    render(<TaskSubtasks task={task({ subtasksTotal: 1, subtasksDone: 1 })} readOnly={false} />);
+
+    expect(screen.getByText("Решённая подзадача").className).toMatch(/resolved/);
   });
 
   it("the empty state, no add button for a read-only task", () => {
