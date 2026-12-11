@@ -38,8 +38,8 @@ from mention suggestions is a UI bug fix, so those items need no new ADR.
 | [09](09-dark-theme.md) | next | Complete browser-local dark theme |
 | [10](10-server-board-sse-stream.md) | done | Authenticated SSE endpoint, bounded hub and proof event |
 | [11](11-server-board-sse-publication.md) | done | Post-commit publication for every board-visible change |
-| [12](12-web-board-sse.md) | next | EventSource synchronization and session recovery |
-| [13](13-board-sse-proxy-smoke.md) | pending | nginx, deployment docs and two-user smoke |
+| [12](12-web-board-sse.md) | done | EventSource synchronization and session recovery |
+| [13](13-board-sse-proxy-smoke.md) | next | nginx, deployment docs and two-user smoke |
 | [14](14-finish-stage.md) | pending | Final acceptance, roadmap update and plan deletion |
 
 Do not start an implementation step before its contract/server dependency is merged. Steps 06–09 may be
