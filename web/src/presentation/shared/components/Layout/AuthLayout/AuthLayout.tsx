@@ -12,7 +12,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
     <div className={styles.container}>
       <header className={styles.header}>
         <Link to={ROUTES.login} className={styles.logoLink} aria-label="TaskTrail">
-          <Icon as={ICONS.logoDesktop} className={styles.logo} />
+          <Icon as={ICONS.logoDesktop} className={styles.logo} color="var(--text-primary)" />
         </Link>
       </header>
       <main className={styles.content}>{children}</main>

@@ -56,6 +56,7 @@ Variables only, do not repeat values — `scripts/rules.mjs` checks this (ADR-00
 | What | Where | Key points |
 | --- | --- | --- |
 | Backgrounds, icons, borders, shadows | `web/src/styles/globals.css` | page — `--bg-secondary`, card — `--bg-card` and `--shade-01`, field and the «Отменить» button — `--bg-secondary`, form block in a card — `--bg-primary`, dark button — `--bg-primary-contrast` |
+| Shared overlays and states | `web/src/styles/globals.css` | bottom sheet — `--overlay-bg-sheet`, dialog — `--overlay-bg-dialog`, small kanban shadow — `--shade-03`, critical icon hover — `--icon-critical-hover`, avatar placeholder — `--avatar-placeholder-bg`, transparent animated background — `--bg-transparent` |
 | Text and font | `web/src/styles/text.css` | font — `var(--font-family)` (Manrope); text `--text-primary`, label and explanation — `--text-secondary`, description in a modal — `--text-tertiary`, error — `--text-critical` |
 | Badges | `--bg-accent-yellow` — admin, `--bg-accent-blue` — member, `--bg-accent-green` — on, `--bg-secondary` — off and «Архив» (`ArchiveTag`) | |
 | Accent | `--icon-accent` | selected radio button, link |
@@ -306,7 +307,10 @@ email only. Badges next to the name: «вы», role. One column on a phone, wide
 
 SVG in `web/src/assets/icons/`, `currentColor` stroke 1.1–1.4 thick on a 24 px grid; registration —
 `shared/config/icons.ts`, rendering — `Icon`. A new icon — in the same style, our own, no third-party
-icon sets.
+icon sets. Recolorable interface SVGs use `currentColor` for strokes and visible paths, never a fixed
+color as a fallback. Their consumers set a semantic color explicitly: `color="var(--…)"` on `Icon` or
+`style={{ color: "var(--…)" }}` on `IconButton`; the avatar placeholder fills with
+`--avatar-placeholder-bg`, and the logo service mark uses `--border-accent`.
 
 The expanded drawer uses `LogoMedium.svg` at 210 × 32 px; the collapsed drawer uses the separate
 `LogoMark.svg` at 24 × 24 px, never a scaled or clipped wordmark. Both recolor through `currentColor`

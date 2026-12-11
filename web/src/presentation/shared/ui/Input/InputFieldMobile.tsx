@@ -31,6 +31,7 @@ export function InputFieldMobile(props: InputFieldMobileProps) {
         <IconButton
           icon={showPassword ? ICONS.hide : ICONS.show}
           size="24px"
+          style={{ color: "var(--icon-secondary)" }}
           aria-label={showPassword ? authTexts.hidePassword : authTexts.showPassword}
           onMouseDown={(e) => e.preventDefault()}
           onClick={handleButtonClick}
