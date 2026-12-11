@@ -16,8 +16,11 @@
   /* Design element colors */
   --handle-grey: rgb(203, 203, 203);
   --overlay-bg: rgba(0, 0, 0, 0.6);
+  --overlay-bg-sheet: rgba(0, 0, 0, 1);
+  --overlay-bg-dialog: rgba(0, 0, 0, 0.32);
   --email-bg: rgba(247, 247, 247, 1);
   --avatar-bg: rgba(211, 211, 211, 1);
+  --avatar-placeholder-bg: rgba(240, 240, 240, 1);
   --checkbox: rgba(128, 128, 128, 1);
   --dropdown-border: rgba(227, 227, 227, 1);
   --dropdown-shaddow: rgba(8, 8, 8, 0.15);
@@ -27,6 +30,7 @@
   /* Shadows */
   --shade-01: 0px 0px 24px 0px rgba(0, 0, 0, 0.04);
   --shade-02: 0px 0px 16px 0px rgba(0, 0, 0, 0.16);
+  --shade-03: 0 0 8px 0 rgba(0, 0, 0, 0.08);
 
   /* Design colors */
   --bg-primary-contrast: rgba(32, 32, 32, 1);
@@ -36,6 +40,7 @@
   --bg-secondary-2: rgba(245, 245, 245, 1);
   --bg-tertiary: rgba(228, 228, 228, 1);
   --bg-card: rgba(255, 255, 255, 1);
+  --bg-transparent: rgba(255, 255, 255, 0);
   --bg-accent-yellow: rgba(255, 237, 205, 1);
   --bg-accent-blue: rgba(223, 235, 255, 1);
   --bg-accent-green: rgba(194, 237, 205, 1);
@@ -46,6 +51,7 @@
   --icon-secondary: rgba(126, 126, 126, 1);
   --icon-tertiary: rgba(72, 72, 72, 1);
   --icon-critical: rgba(255, 50, 50, 1);
+  --icon-critical-hover: rgba(232, 24, 24, 1);
   --icon-accent: rgba(64, 111, 213, 1);
 
   /* Priority icons (ADR-0033); normal uses --icon-secondary */

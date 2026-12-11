@@ -76,7 +76,7 @@ function ExpandedToogleButton({ onClick }: { onClick: () => void }) {
       aria-label={TEXTS.drawer.collapse}
       aria-expanded={true}
     >
-      <Icon as={ICONS.leftArrowWithPadding} size="24px" />
+      <Icon as={ICONS.leftArrowWithPadding} size="24px" color="var(--icon-secondary)" />
       <span className="btn-font-s">{TEXTS.drawer.collapse}</span>
     </button>
   );

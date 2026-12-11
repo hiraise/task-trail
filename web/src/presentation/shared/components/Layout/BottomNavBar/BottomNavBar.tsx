@@ -69,7 +69,7 @@ interface MenuItemsProps extends NavItem {
 function MenuItem({ isCurrent, ...props }: MenuItemsProps) {
   const { href, icon, label } = props;
   const iconColor = isCurrent ? "var(--icon-primary)" : "var(--icon-secondary)";
-  const divColor = isCurrent ? "var(--bg-card)" : "rgba(255, 255, 255, 0)";
+  const divColor = isCurrent ? "var(--bg-card)" : "var(--bg-transparent)";
   const containerRef = useRef<HTMLAnchorElement>(null);
   const [measuredWidth, setMeasuredWidth] = useState(INACTIVE_ICON_WIDTH);
 

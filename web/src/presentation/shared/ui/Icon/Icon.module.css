@@ -2,7 +2,7 @@
   display: inline-block;
   vertical-align: middle;
   transition: color 0.2s ease;
-  color: var(--icon-grey, #888);
+  color: var(--icon-grey);
 }
 
 .icon.inheritColor {
