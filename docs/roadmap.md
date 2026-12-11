@@ -16,7 +16,7 @@ in [AGENTS.md](../AGENTS.md), step-by-step plans — in `docs/plans/`
   ([ADR-0038](adr/0038-notifications.md)), mentions in comments with member suggestions after «@»
   ([ADR-0039](adr/0039-comment-mentions.md)). Plans of finished stages are deleted
   ([ADR-0041](adr/0041-delete-finished-stage-plans.md)).
-  Next — [stage 4](plans/stage-4/README.md), step 09: dark theme. Steps 01–08 are done
+  Next — [stage 4](plans/stage-4/README.md), step 10: the server board SSE stream. Steps 01–09 are done
   (2026-12-11): the resolved-task contract and transactional server guard, read-only web detail with
   reopen history, consistent resolved card/row names, disabled resolved parent candidates and atomic
   kanban drop eligibility are covered by tests. Task creation accepts project `labelIds`; the web form
@@ -27,7 +27,9 @@ in [AGENTS.md](../AGENTS.md), step-by-step plans — in `docs/plans/`
   reads update the list and badge optimistically with exact rollback, Read all uses the total unread
   count, and comment suggestions exclude the current user for both new and edited comments. Shared overlays,
   shadows, icon colors and avatar/logo SVGs use semantic tokens with zero fixed CSS component colors;
-  light rendering is unchanged and no theme selector is exposed yet.
+  light rendering is unchanged. An early bootstrap script, provider and profile selector now resolve
+  system, light and dark themes without an account API; Sonner and every semantic token follow the resolved
+  theme, OS changes apply only in system mode, and tests cover all label-pair contrasts.
 - **Server** (`server/`) implements the whole API contract `api/openapi.yaml` (conventions —
   [ADR-0018](adr/0018-api-conventions.md)): sign-in, the first account and invitations, password
   reset; users and files; projects with keys and members; fixed statuses and tasks with keys;
@@ -57,7 +59,7 @@ in [AGENTS.md](../AGENTS.md), step-by-step plans — in `docs/plans/`
    of all screens first (step 0, ADR-0025).
 5. **Stage 4 — in progress for release 1.0.2.** Resolved-task workflow, UI and notification fixes,
    labels at creation, dark theme and open-board SSE. The [plan](plans/stage-4/README.md) has approved
-   mockups and accepted ADR-0044…0047 and 0049; step 09 is next.
+   mockups and accepted ADR-0044…0047 and 0049; step 10 is next.
 
 There is no mobile app; the web client is adaptive. Also planned:
 

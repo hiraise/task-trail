@@ -11,6 +11,21 @@
     />
     <title>Task Trail</title>
     <meta name="description" content="Task tracker app" />
+    <script>
+      let preference = "system";
+      try {
+        const stored = localStorage.getItem("tasktrail.theme");
+        if (stored === "system" || stored === "light" || stored === "dark") preference = stored;
+      } catch {}
+      let resolvedTheme = preference === "dark" ? "dark" : "light";
+      try {
+        if (preference === "system" && matchMedia("(prefers-color-scheme: dark)").matches) {
+          resolvedTheme = "dark";
+        }
+      } catch {}
+      document.documentElement.dataset.theme = resolvedTheme;
+      document.documentElement.style.colorScheme = resolvedTheme;
+    </script>
   </head>
   <body>
     <div id="root"></div>

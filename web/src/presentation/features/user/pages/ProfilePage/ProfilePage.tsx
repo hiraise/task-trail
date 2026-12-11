@@ -11,6 +11,7 @@ import {
   EmailNotificationsSwitch,
   PersonalDataForm,
   ProfileHero,
+  ThemeSelector,
 } from "../../components";
 import { useGetCurrentUser } from "../../hooks";
 
@@ -19,8 +20,8 @@ import styles from "./ProfilePage.module.css";
 /**
  * Profile. On a phone: the header, buttons to separate pages for data and password (for an administrator,
  * also to the administrator section: wider, it is in the side menu) and sign-out at the bottom;
- * from 768 px, a card with forms right on the page. Notification emails and interface width are on both:
- * above sign-out on a phone, in the profile card wider. CSS switches the layout.
+ * from 768 px, a card with forms right on the page. Notification emails, color theme and interface width
+ * are on both: above sign-out on a phone, in the profile card wider. CSS switches the layout.
  */
 export function ProfilePage() {
   const { data: user } = useGetCurrentUser();
@@ -59,7 +60,14 @@ export function ProfilePage() {
         </div>
       </div>
 
-      {/* Outside .menu and .forms: shown on every width (artboard F) */}
+      {/* Outside .menu and .forms: shown on every width (stage 4 artboard D) */}
+      <div className={styles.appearance}>
+        <h4>{TEXTS.profile.appearance}</h4>
+        <div className={styles.appearanceBox}>
+          <ThemeSelector />
+        </div>
+      </div>
+
       <div className={styles.notifications}>
         <h4 className={styles.wideOnly}>{notificationsTexts.title}</h4>
         <div className={styles.notificationsBox}>
@@ -67,9 +75,9 @@ export function ProfilePage() {
         </div>
       </div>
 
-      <div className={styles.appearance}>
+      <div className={styles.interface}>
         <h4>{TEXTS.profile.interface}</h4>
-        <div className={styles.appearanceBox}>
+        <div className={styles.interfaceBox}>
           <ContentWidthSettings />
         </div>
       </div>
