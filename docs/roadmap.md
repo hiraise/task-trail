@@ -16,8 +16,8 @@ in [AGENTS.md](../AGENTS.md), step-by-step plans — in `docs/plans/`
   ([ADR-0038](adr/0038-notifications.md)), mentions in comments with member suggestions after «@»
   ([ADR-0039](adr/0039-comment-mentions.md)). Plans of finished stages are deleted
   ([ADR-0041](adr/0041-delete-finished-stage-plans.md)).
-  Next — [stage 4](plans/stage-4/README.md), steps 09 (dark theme) and 12 (web board SSE).
-  Steps 01–08, 10 and 11 are done (2026-12-11): the resolved-task contract and transactional server guard, read-only web detail with
+  Next — [stage 4](plans/stage-4/README.md), steps 09 (dark theme) and 13 (board SSE proxy and smoke).
+  Steps 01–08 and 10–12 are done (2026-12-11): the resolved-task contract and transactional server guard, read-only web detail with
   reopen history, consistent resolved card/row names, disabled resolved parent candidates and atomic
   kanban drop eligibility are covered by tests. Task creation accepts project `labelIds`; the web form
   selects and creates labels, keeps them in the draft, clears them on a project change and sends them in
@@ -31,8 +31,11 @@ in [AGENTS.md](../AGENTS.md), step-by-step plans — in `docs/plans/`
   uses bounded non-blocking subscriptions, flushes retry, invalidation and heartbeat frames, and expires after
   10 minutes. Board-visible task, project, membership, label and profile mutations publish post-commit hints
   to affected boards; moves cover old and new projects, removed members disconnect, and deletion delivers
-  `deleted`. Contract, repository, resolver, real-stream, rollback and concurrent hub tests cover it; the web
-  client follows.
+  `deleted`. Contract, repository, resolver, real-stream, rollback and concurrent hub tests cover it. Open board
+  pages subscribe with credentialed native `EventSource`, invalidate detail, tasks and list on open and coalesced
+  changes, and forget deleted or inaccessible boards. Reconnects run ordinary session refresh and access checks;
+  network failures use bounded exponential backoff, while terminal unauthorized recovery clears cached user data
+  and returns to login without a logout request. Unit tests exercise the real query cache, navigation and cleanup.
 - **Server** (`server/`) implements the whole API contract `api/openapi.yaml` (conventions —
   [ADR-0018](adr/0018-api-conventions.md)): sign-in, the first account and invitations, password
   reset; users and files; projects with keys and members; fixed statuses and tasks with keys;
@@ -62,7 +65,7 @@ in [AGENTS.md](../AGENTS.md), step-by-step plans — in `docs/plans/`
    of all screens first (step 0, ADR-0025).
 5. **Stage 4 — in progress for release 1.0.2.** Resolved-task workflow, UI and notification fixes,
    labels at creation, dark theme and open-board SSE. The [plan](plans/stage-4/README.md) has approved
-   mockups and accepted ADR-0044…0047 and 0049; steps 09 and 12 are next, and steps 10 and 11 are done.
+   mockups and accepted ADR-0044…0047 and 0049; steps 09 and 13 are next, and steps 10–12 are done.
 
 There is no mobile app; the web client is adaptive. Also planned:
 

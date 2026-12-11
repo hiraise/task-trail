@@ -30,6 +30,16 @@ mkdirSync(outDir, { recursive: true });
 
 const { chromium } = createRequire(join(process.env.PLAYWRIGHT_DIR, "package.json"))("playwright");
 const browser = await chromium.launch();
+
+async function waitForSettled(page) {
+  try {
+    await page.waitForLoadState("networkidle", { timeout: 2000 });
+  } catch (error) {
+    // Open boards keep an SSE request alive; ordinary API responses have had time to settle.
+    if (error.name !== "TimeoutError") throw error;
+  }
+}
+
 try {
   for (const width of widths) {
     const context = await browser.newContext({ viewport: { width, height: width < 768 ? 852 : 900 } });
@@ -44,11 +54,12 @@ try {
     page.on("pageerror", (error) => errors.push(`page error: ${error.message}`));
     for (const path of paths) {
       errors.length = 0;
-      await page.goto(WEB + path, { waitUntil: "networkidle" });
+      await page.goto(WEB + path, { waitUntil: "domcontentloaded" });
+      await waitForSettled(page);
       for (const selector of clicks) {
         try {
           await page.locator(selector).first().click({ timeout: 5000 });
-          await page.waitForLoadState("networkidle");
+          await waitForSettled(page);
         } catch {
           // The screenshot still shows the page, so the caller sees why the element was not there
           errors.push(`click ${selector}: no clickable element within 5 s`);
