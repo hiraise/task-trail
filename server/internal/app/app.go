@@ -18,6 +18,7 @@ import (
 	"task-trail/internal/domain/factory"
 	"task-trail/internal/domain/service"
 	"task-trail/internal/infrastructure/repository/persistent"
+	"task-trail/internal/infrastructure/service/boardevent"
 	"task-trail/internal/infrastructure/service/clock"
 	"task-trail/internal/infrastructure/service/filestorage"
 	"task-trail/internal/infrastructure/service/id"
@@ -125,11 +126,13 @@ func New(pool *pgxpool.Pool, cfg *config.Config, clk service.Clock, l logger.Log
 
 	storage := filestorage.NewDisk(cfg.App.FilesDir)
 	txManager := persistent.NewPgTxManager(pool)
+	boardEvents := boardevent.NewHub()
 	userFactory := factory.NewUserFactory(idGen, clk)
 	userRepo := persistent.NewUserRepo(pool, userFactory)
 	fileRepo := persistent.NewFileRepo(pool)
 	memberRepo := persistent.NewProjectMemberRepo(pool, userFactory)
 	projectRepo := persistent.NewProjectRepo(pool)
+	boardRepo := persistent.NewBoardRepo(pool, userFactory)
 	taskRepo := persistent.NewTaskRepo(pool)
 	eventRepo := persistent.NewTaskEventRepo(pool)
 	eventFactory := factory.NewTaskEventFactory(idGen)
@@ -233,7 +236,6 @@ func New(pool *pgxpool.Pool, cfg *config.Config, clk service.Clock, l logger.Log
 		EmailDelay:       notificationEmailDelay,
 		EmailMaxAge:      notificationEmailMaxAge,
 	})
-	boardRepo := persistent.NewBoardRepo(pool, userFactory)
 	boardModule := board.New(board.Deps{
 		TxManager:    txManager,
 		Clock:        clk,
@@ -241,6 +243,7 @@ func New(pool *pgxpool.Pool, cfg *config.Config, clk service.Clock, l logger.Log
 		BoardFactory: factory.NewBoardFactory(idGen, clk),
 		MemberRepo:   memberRepo,
 		UserRepo:     userRepo,
+		Events:       boardEvents,
 	})
 	searchModule := search.New(search.Deps{ProjectRepo: projectRepo, BoardRepo: boardRepo, TaskRepo: taskRepo})
 	adminModule := admin.New(admin.Deps{
@@ -257,7 +260,7 @@ func New(pool *pgxpool.Pool, cfg *config.Config, clk service.Clock, l logger.Log
 		middleware.NewAuth(accessTokenService, contextManager),
 		middleware.NewOptionalAuth(accessTokenService, contextManager),
 		middleware.NewAdmin(accessModule.AdminCheck, contextManager),
-		v1.Modules{Access: accessModule, User: userModule, File: fileModule, Project: projectModule, Task: taskModule, Board: boardModule, Label: labelModule, Search: searchModule, Admin: adminModule, Notification: notificationModule})
+		v1.Modules{Access: accessModule, User: userModule, File: fileModule, Project: projectModule, Task: taskModule, Board: boardModule, BoardEvents: boardEvents, Label: labelModule, Search: searchModule, Admin: adminModule, Notification: notificationModule})
 	return &Server{
 		Engine:  engine,
 		Access:  accessModule,
