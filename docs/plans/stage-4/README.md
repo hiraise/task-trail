@@ -33,8 +33,8 @@ from mention suggestions is a UI bug fix, so those items need no new ADR.
 | [04](04-server-create-labels.md) | done | Atomic `labelIds` in task creation |
 | [05](05-web-create-labels.md) | done | Label picker in the creation form |
 | [06](06-layout-input-logo-fixes.md) | done | Browser-local width preference, password suffix and collapsed service mark |
-| [07](07-notifications-mentions.md) | next | Optimistic notification reading and no self suggestions |
-| [08](08-semantic-color-preparation.md) | pending | Token-only colors with unchanged light rendering |
+| [07](07-notifications-mentions.md) | done | Optimistic notification reading and no self suggestions |
+| [08](08-semantic-color-preparation.md) | next | Token-only colors with unchanged light rendering |
 | [09](09-dark-theme.md) | pending | Complete browser-local dark theme |
 | [10](10-server-board-sse-stream.md) | pending | Authenticated SSE endpoint, bounded hub and proof event |
 | [11](11-server-board-sse-publication.md) | pending | Post-commit publication for every board-visible change |
