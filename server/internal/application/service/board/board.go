@@ -53,11 +53,11 @@ func New(d Deps) *BoardModule {
 			checker:   c,
 		},
 		Rename:       &RenameBoardService{txManager: d.TxManager, clock: d.Clock, access: a, boards: d.BoardRepo, events: d.Events},
-		SetProjects:  &SetBoardProjectsService{txManager: d.TxManager, access: a, boards: d.BoardRepo, checker: c},
-		AddMembers:   &AddBoardMembersService{txManager: d.TxManager, clock: d.Clock, access: a, boards: d.BoardRepo, checker: c},
-		RemoveMember: &RemoveBoardMemberService{txManager: d.TxManager, access: a, boards: d.BoardRepo},
-		Leave:        &LeaveBoardService{txManager: d.TxManager, access: a, boards: d.BoardRepo},
-		Delete:       &DeleteBoardService{txManager: d.TxManager, access: a, boards: d.BoardRepo},
+		SetProjects:  &SetBoardProjectsService{txManager: d.TxManager, access: a, boards: d.BoardRepo, checker: c, events: d.Events},
+		AddMembers:   &AddBoardMembersService{txManager: d.TxManager, clock: d.Clock, access: a, boards: d.BoardRepo, checker: c, events: d.Events},
+		RemoveMember: &RemoveBoardMemberService{txManager: d.TxManager, access: a, boards: d.BoardRepo, events: d.Events},
+		Leave:        &LeaveBoardService{txManager: d.TxManager, access: a, boards: d.BoardRepo, events: d.Events},
+		Delete:       &DeleteBoardService{txManager: d.TxManager, access: a, boards: d.BoardRepo, events: d.Events},
 		ListTasks:    &ListBoardTasksService{access: a, boards: d.BoardRepo},
 	}
 }
@@ -235,6 +235,7 @@ type SetBoardProjectsService struct {
 	access    *access
 	boards    repository.BoardRepository
 	checker   *checker
+	events    service.BoardEventPublisher
 }
 
 func (s *SetBoardProjectsService) Execute(ctx context.Context, userID, boardID string, projectIDs []string) (*repository.BoardView, error) {
@@ -260,6 +261,7 @@ func (s *SetBoardProjectsService) Execute(ctx context.Context, userID, boardID s
 	if err := s.txManager.DoWithTx(ctx, f); err != nil {
 		return nil, err
 	}
+	s.events.Publish(service.BoardEvent{Kind: service.BoardEventChanged, BoardID: entity.BoardID(boardID)})
 	return view, nil
 }
 
@@ -271,6 +273,7 @@ type AddBoardMembersService struct {
 	access    *access
 	boards    repository.BoardRepository
 	checker   *checker
+	events    service.BoardEventPublisher
 }
 
 func (s *AddBoardMembersService) Execute(ctx context.Context, userID, boardID string, userIDs []string) (*repository.BoardView, error) {
@@ -296,6 +299,7 @@ func (s *AddBoardMembersService) Execute(ctx context.Context, userID, boardID st
 	if err := s.txManager.DoWithTx(ctx, f); err != nil {
 		return nil, err
 	}
+	s.events.Publish(service.BoardEvent{Kind: service.BoardEventChanged, BoardID: entity.BoardID(boardID)})
 	return view, nil
 }
 
@@ -304,10 +308,11 @@ type RemoveBoardMemberService struct {
 	txManager transaction.TxManager
 	access    *access
 	boards    repository.BoardRepository
+	events    service.BoardEventPublisher
 }
 
 func (s *RemoveBoardMemberService) Execute(ctx context.Context, userID, boardID, targetID string) error {
-	return s.txManager.DoWithTx(ctx, func(ctx context.Context) error {
+	if err := s.txManager.DoWithTx(ctx, func(ctx context.Context) error {
 		board, err := s.access.lock(ctx, boardID, userID)
 		if err != nil {
 			return err
@@ -320,7 +325,12 @@ func (s *RemoveBoardMemberService) Execute(ctx context.Context, userID, boardID,
 			return err
 		}
 		return s.boards.RemoveMember(ctx, board.ID, entity.UserID(targetID))
-	})
+	}); err != nil {
+		return err
+	}
+	s.events.DisconnectMember(entity.BoardID(boardID), entity.UserID(targetID))
+	s.events.Publish(service.BoardEvent{Kind: service.BoardEventChanged, BoardID: entity.BoardID(boardID)})
+	return nil
 }
 
 // LeaveBoardService: a member leaves the board; the owner deletes it instead — OWNER_CANNOT_LEAVE.
@@ -328,10 +338,11 @@ type LeaveBoardService struct {
 	txManager transaction.TxManager
 	access    *access
 	boards    repository.BoardRepository
+	events    service.BoardEventPublisher
 }
 
 func (s *LeaveBoardService) Execute(ctx context.Context, userID, boardID string) error {
-	return s.txManager.DoWithTx(ctx, func(ctx context.Context) error {
+	if err := s.txManager.DoWithTx(ctx, func(ctx context.Context) error {
 		board, err := s.access.lock(ctx, boardID, userID)
 		if err != nil {
 			return err
@@ -340,7 +351,12 @@ func (s *LeaveBoardService) Execute(ctx context.Context, userID, boardID string)
 			return err
 		}
 		return s.boards.RemoveMember(ctx, board.ID, entity.UserID(userID))
-	})
+	}); err != nil {
+		return err
+	}
+	s.events.DisconnectMember(entity.BoardID(boardID), entity.UserID(userID))
+	s.events.Publish(service.BoardEvent{Kind: service.BoardEventChanged, BoardID: entity.BoardID(boardID)})
+	return nil
 }
 
 // DeleteBoardService deletes a board at once: only the owner; tasks stay (ADR-0029).
@@ -348,10 +364,11 @@ type DeleteBoardService struct {
 	txManager transaction.TxManager
 	access    *access
 	boards    repository.BoardRepository
+	events    service.BoardEventPublisher
 }
 
 func (s *DeleteBoardService) Execute(ctx context.Context, userID, boardID string) error {
-	return s.txManager.DoWithTx(ctx, func(ctx context.Context) error {
+	if err := s.txManager.DoWithTx(ctx, func(ctx context.Context) error {
 		board, err := s.access.lock(ctx, boardID, userID)
 		if err != nil {
 			return err
@@ -360,7 +377,11 @@ func (s *DeleteBoardService) Execute(ctx context.Context, userID, boardID string
 			return err
 		}
 		return s.boards.Delete(ctx, board.ID)
-	})
+	}); err != nil {
+		return err
+	}
+	s.events.Publish(service.BoardEvent{Kind: service.BoardEventDeleted, BoardID: entity.BoardID(boardID)})
+	return nil
 }
 
 // ListBoardTasksService returns the board tasks the member sees (ADR-0029).

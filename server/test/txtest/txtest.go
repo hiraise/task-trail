@@ -21,6 +21,29 @@ func Expect(tx *mocks.MockTxManager) *gomock.Call {
 		})
 }
 
+// ExpectCommit runs the transaction scenario and marks it committed before returning success.
+func ExpectCommit(tx *mocks.MockTxManager, committed *bool) *gomock.Call {
+	return tx.EXPECT().DoWithTx(gomock.Any(), gomock.Any()).DoAndReturn(
+		func(ctx context.Context, fn func(ctx context.Context) error) error {
+			if err := fn(context.WithValue(ctx, key{}, true)); err != nil {
+				return err
+			}
+			*committed = true
+			return nil
+		})
+}
+
+// ExpectRollback runs the transaction scenario and then returns failure as a commit error.
+func ExpectRollback(tx *mocks.MockTxManager, failure error) *gomock.Call {
+	return tx.EXPECT().DoWithTx(gomock.Any(), gomock.Any()).DoAndReturn(
+		func(ctx context.Context, fn func(ctx context.Context) error) error {
+			if err := fn(context.WithValue(ctx, key{}, true)); err != nil {
+				return err
+			}
+			return failure
+		})
+}
+
 type matcher bool
 
 func (m matcher) Matches(x any) bool {
