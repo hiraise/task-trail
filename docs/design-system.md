@@ -49,6 +49,26 @@ shared components or dark illustration variants: `task.png`, `project.png`, `boa
 `nothing-found.svg`, `hero.png`, `password-recovery-image.png` and `notifications-empty.svg` keep the
 same artwork in both themes.
 
+## Color theme
+
+- Profile → «Оформление» → «Тема интерфейса» is a `ThemeSelector` radiogroup of three existing
+  `RadioButton` rows named `colorTheme`: «Как в системе», «Светлая» and «Тёмная». It sits after the
+  personal/password forms and before notifications on phone and wide layouts. The choice applies
+  immediately through `setPreference`, with no loading state or account API.
+- `ThemeProvider` stores the preference only in this browser under `tasktrail.theme`. Missing, invalid or
+  unavailable storage falls back to `system`; the stored `system` value stays `system`. System mode resolves
+  through `matchMedia("(prefers-color-scheme: dark)")` and follows its changes; explicit light and dark do not.
+- The plain inline script in `web/index.html` resolves and applies the theme before the application module.
+  The provider applies later changes in a layout effect. Both set `document.documentElement.dataset.theme`
+  and its inline `color-scheme` to resolved `light` or `dark`; `ThemeProvider` passes that value to Sonner.
+- Light values are the base `:root`; one `:root[data-theme="dark"]` block in `globals.css` overrides all
+  semantic colors from global and text styles, including native-control `color-scheme`. Components stay free
+  of fixed dark values and `[data-theme]` branches. `styles/labels.test.ts` checks every one of the eight
+  label text/background pairs in both themes for contrast of at least 5:1.
+- The approved asset list above is exhaustive: illustrations and URL images keep the same artwork in both
+  themes, with no dark variants. Recolorable interface SVGs use `currentColor`; avatars and attachment
+  content need no variants.
+
 ## Tokens
 
 Variables only, do not repeat values — `scripts/rules.mjs` checks this (ADR-0008).
@@ -149,6 +169,9 @@ on the right.
   of the status or next to the name; its fields are not clickable (ADR-0027).
 - An empty list — `EmptyListState`: a picture, a text and, when there is something to create, a button.
   The archive has no button.
+- Project, board and task cards use `--bg-secondary-2` normally and `--bg-secondary` on hover in both
+  themes. Project cards do not invert their background or text; member-avatar outlines follow the same
+  `--card-background` transition.
 - A search query in names — `HighlightedText`: case-insensitive occurrences in `--text-accent`.
   Cards take it as a `highlight` prop (`ProjectCard`, `BoardListItem`, `ProjectTask`). Another
   feature shows these cards through `presentation/shared/components/domainComponents.ts`.
