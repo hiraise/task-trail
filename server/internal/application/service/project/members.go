@@ -27,9 +27,10 @@ func (s *ListMembersService) Execute(ctx context.Context, userID, projectID stri
 
 // AddMembersService invites emails to a project: the owner or an administrator (ADR-0016).
 type AddMembersService struct {
-	txManager transaction.TxManager
-	access    *access
-	inviter   *inviter
+	txManager    transaction.TxManager
+	access       *access
+	inviter      *inviter
+	boardChanges service.BoardChangePublisher
 }
 
 func (s *AddMembersService) Execute(ctx context.Context, userID, projectID string, emails []string) ([]dto.InvitationResult, error) {
@@ -58,6 +59,12 @@ func (s *AddMembersService) Execute(ctx context.Context, userID, projectID strin
 	}
 	if err := s.txManager.DoWithTx(ctx, f); err != nil {
 		return nil, err
+	}
+	for _, invitation := range invitations {
+		if invitation.result.Outcome == dto.InvitationAdded {
+			s.boardChanges.ProjectsChanged(ctx, entity.ProjectID(projectID))
+			break
+		}
 	}
 	s.inviter.send(ctx, env, invitations)
 	return results(invitations), nil
@@ -111,15 +118,16 @@ func (s *ChangeRoleService) Execute(ctx context.Context, userID, projectID, targ
 
 // RemoveMemberService removes a member; their tasks in the project are left without an assignee.
 type RemoveMemberService struct {
-	txManager transaction.TxManager
-	clock     service.Clock
-	access    *access
-	members   repository.ProjectMemberRepository
-	leaver    *leaver
+	txManager    transaction.TxManager
+	clock        service.Clock
+	access       *access
+	members      repository.ProjectMemberRepository
+	leaver       *leaver
+	boardChanges service.BoardChangePublisher
 }
 
 func (s *RemoveMemberService) Execute(ctx context.Context, userID, projectID, targetID string) error {
-	return s.txManager.DoWithTx(ctx, func(ctx context.Context) error {
+	if err := s.txManager.DoWithTx(ctx, func(ctx context.Context) error {
 		project, member, err := s.access.lock(ctx, projectID, userID)
 		if err != nil {
 			return err
@@ -139,21 +147,26 @@ func (s *RemoveMemberService) Execute(ctx context.Context, userID, projectID, ta
 			return err
 		}
 		return s.leaver.leave(ctx, target, member.UserID, s.clock.Now())
-	})
+	}); err != nil {
+		return err
+	}
+	s.boardChanges.ProjectsChanged(ctx, entity.ProjectID(projectID))
+	return nil
 }
 
 // LeaveService leaves a project: an administrator or a member, an archived project too (ADR-0027).
 // The leaver's tasks in the project are left without an assignee.
 type LeaveService struct {
-	txManager transaction.TxManager
-	clock     service.Clock
-	access    *access
-	members   repository.ProjectMemberRepository
-	leaver    *leaver
+	txManager    transaction.TxManager
+	clock        service.Clock
+	access       *access
+	members      repository.ProjectMemberRepository
+	leaver       *leaver
+	boardChanges service.BoardChangePublisher
 }
 
 func (s *LeaveService) Execute(ctx context.Context, userID, projectID string) error {
-	return s.txManager.DoWithTx(ctx, func(ctx context.Context) error {
+	if err := s.txManager.DoWithTx(ctx, func(ctx context.Context) error {
 		_, member, err := s.access.lock(ctx, projectID, userID)
 		if err != nil {
 			return err
@@ -162,7 +175,11 @@ func (s *LeaveService) Execute(ctx context.Context, userID, projectID string) er
 			return err
 		}
 		return s.leaver.leave(ctx, member, member.UserID, s.clock.Now())
-	})
+	}); err != nil {
+		return err
+	}
+	s.boardChanges.ProjectsChanged(ctx, entity.ProjectID(projectID))
+	return nil
 }
 
 // leaver removes members from a project.

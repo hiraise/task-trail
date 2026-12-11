@@ -35,34 +35,44 @@ const (
 var now = time.Date(2026, 10, 21, 12, 0, 0, 0, time.UTC)
 
 type deps struct {
-	tx          *mocks.MockTxManager
-	projects    *mocks.MockProjectRepository
-	members     *mocks.MockProjectMemberRepository
-	users       *mocks.MockUserRepository
-	tasks       *mocks.MockTaskRepository
-	events      *mocks.MockTaskEventRepository
-	invitations *mocks.MockInvitationRepository
-	settings    *mocks.MockSettingsRepository
-	mailer      *mocks.MockMailer
+	tx           *mocks.MockTxManager
+	boardChanges *mocks.MockBoardChangePublisher
+	projects     *mocks.MockProjectRepository
+	members      *mocks.MockProjectMemberRepository
+	users        *mocks.MockUserRepository
+	tasks        *mocks.MockTaskRepository
+	events       *mocks.MockTaskEventRepository
+	invitations  *mocks.MockInvitationRepository
+	settings     *mocks.MockSettingsRepository
+	mailer       *mocks.MockMailer
 }
 
 func newModule(t *testing.T) (*project.ProjectModule, *deps) {
+	return newModuleWithChanges(t, func(changes *mocks.MockBoardChangePublisher) {
+		changes.EXPECT().ProjectsChanged(txtest.OutsideTx, gomock.Any()).AnyTimes()
+	})
+}
+
+func newModuleWithChanges(t *testing.T, configure func(*mocks.MockBoardChangePublisher)) (*project.ProjectModule, *deps) {
 	ctrl := gomock.NewController(t)
 	d := &deps{
-		tx:          mocks.NewMockTxManager(ctrl),
-		projects:    mocks.NewMockProjectRepository(ctrl),
-		members:     mocks.NewMockProjectMemberRepository(ctrl),
-		users:       mocks.NewMockUserRepository(ctrl),
-		tasks:       mocks.NewMockTaskRepository(ctrl),
-		events:      mocks.NewMockTaskEventRepository(ctrl),
-		invitations: mocks.NewMockInvitationRepository(ctrl),
-		settings:    mocks.NewMockSettingsRepository(ctrl),
-		mailer:      mocks.NewMockMailer(ctrl),
+		tx:           mocks.NewMockTxManager(ctrl),
+		boardChanges: mocks.NewMockBoardChangePublisher(ctrl),
+		projects:     mocks.NewMockProjectRepository(ctrl),
+		members:      mocks.NewMockProjectMemberRepository(ctrl),
+		users:        mocks.NewMockUserRepository(ctrl),
+		tasks:        mocks.NewMockTaskRepository(ctrl),
+		events:       mocks.NewMockTaskEventRepository(ctrl),
+		invitations:  mocks.NewMockInvitationRepository(ctrl),
+		settings:     mocks.NewMockSettingsRepository(ctrl),
+		mailer:       mocks.NewMockMailer(ctrl),
 	}
+	configure(d.boardChanges)
 	clk := clock.New(now)
 	return project.New(project.Deps{
 		TxManager:         d.tx,
 		Clock:             clk,
+		BoardChanges:      d.boardChanges,
 		ProjectRepo:       d.projects,
 		ProjectFactory:    factory.NewProjectFactory(id.New(), clk),
 		MemberRepo:        d.members,

@@ -130,6 +130,36 @@ func (mr *MockBoardRepositoryMockRecorder) IsMember(ctx, id, userID any) *gomock
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "IsMember", reflect.TypeOf((*MockBoardRepository)(nil).IsMember), ctx, id, userID)
 }
 
+// ListIDsByMember mocks base method.
+func (m *MockBoardRepository) ListIDsByMember(ctx context.Context, userID entity.UserID) ([]entity.BoardID, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListIDsByMember", ctx, userID)
+	ret0, _ := ret[0].([]entity.BoardID)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListIDsByMember indicates an expected call of ListIDsByMember.
+func (mr *MockBoardRepositoryMockRecorder) ListIDsByMember(ctx, userID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListIDsByMember", reflect.TypeOf((*MockBoardRepository)(nil).ListIDsByMember), ctx, userID)
+}
+
+// ListIDsByProjects mocks base method.
+func (m *MockBoardRepository) ListIDsByProjects(ctx context.Context, projectIDs []entity.ProjectID) ([]entity.BoardID, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListIDsByProjects", ctx, projectIDs)
+	ret0, _ := ret[0].([]entity.BoardID)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListIDsByProjects indicates an expected call of ListIDsByProjects.
+func (mr *MockBoardRepositoryMockRecorder) ListIDsByProjects(ctx, projectIDs any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListIDsByProjects", reflect.TypeOf((*MockBoardRepository)(nil).ListIDsByProjects), ctx, projectIDs)
+}
+
 // ListTasks mocks base method.
 func (m *MockBoardRepository) ListTasks(ctx context.Context, id entity.BoardID, viewerID entity.UserID) ([]*entity.Task, error) {
 	m.ctrl.T.Helper()

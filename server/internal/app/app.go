@@ -8,6 +8,7 @@ import (
 	"task-trail/internal/application/service/access"
 	"task-trail/internal/application/service/admin"
 	"task-trail/internal/application/service/board"
+	"task-trail/internal/application/service/boardchange"
 	"task-trail/internal/application/service/file"
 	"task-trail/internal/application/service/label"
 	notifications "task-trail/internal/application/service/notification"
@@ -133,6 +134,7 @@ func New(pool *pgxpool.Pool, cfg *config.Config, clk service.Clock, l logger.Log
 	memberRepo := persistent.NewProjectMemberRepo(pool, userFactory)
 	projectRepo := persistent.NewProjectRepo(pool)
 	boardRepo := persistent.NewBoardRepo(pool, userFactory)
+	boardChanges := boardchange.NewPublisher(boardRepo, boardEvents, l)
 	taskRepo := persistent.NewTaskRepo(pool)
 	eventRepo := persistent.NewTaskEventRepo(pool)
 	eventFactory := factory.NewTaskEventFactory(idGen)
@@ -163,12 +165,13 @@ func New(pool *pgxpool.Pool, cfg *config.Config, clk service.Clock, l logger.Log
 	fileFactory := factory.NewFileFactory(idGen, clk)
 	attachmentRepo := persistent.NewAttachmentRepo(pool)
 	userModule := user.New(user.Deps{
-		TxManager:   txManager,
-		Clock:       clk,
-		UserRepo:    userRepo,
-		FileRepo:    fileRepo,
-		FileFactory: fileFactory,
-		FileStorage: storage,
+		TxManager:    txManager,
+		Clock:        clk,
+		BoardChanges: boardChanges,
+		UserRepo:     userRepo,
+		FileRepo:     fileRepo,
+		FileFactory:  fileFactory,
+		FileStorage:  storage,
 	})
 	fileModule := file.New(file.Deps{
 		Clock:          clk,
@@ -182,6 +185,7 @@ func New(pool *pgxpool.Pool, cfg *config.Config, clk service.Clock, l logger.Log
 	projectModule := project.New(project.Deps{
 		TxManager:         txManager,
 		Clock:             clk,
+		BoardChanges:      boardChanges,
 		ProjectRepo:       projectRepo,
 		ProjectFactory:    factory.NewProjectFactory(idGen, clk),
 		MemberRepo:        memberRepo,
@@ -198,6 +202,7 @@ func New(pool *pgxpool.Pool, cfg *config.Config, clk service.Clock, l logger.Log
 	labelModule := label.New(label.Deps{
 		TxManager:    txManager,
 		Clock:        clk,
+		BoardChanges: boardChanges,
 		ProjectRepo:  projectRepo,
 		MemberRepo:   memberRepo,
 		LabelRepo:    labelRepo,
@@ -207,6 +212,7 @@ func New(pool *pgxpool.Pool, cfg *config.Config, clk service.Clock, l logger.Log
 	taskModule := task.New(task.Deps{
 		TxManager:      txManager,
 		Clock:          clk,
+		BoardChanges:   boardChanges,
 		ProjectRepo:    projectRepo,
 		MemberRepo:     memberRepo,
 		TaskRepo:       taskRepo,

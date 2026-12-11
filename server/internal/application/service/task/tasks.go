@@ -109,6 +109,7 @@ func (s *CreateTaskService) Execute(ctx context.Context, userID string, data dto
 	if err := e.txManager.DoWithTx(ctx, f); err != nil {
 		return nil, err
 	}
+	e.boardChanges.ProjectsChanged(ctx, task.ProjectID)
 	return task, nil
 }
 
@@ -365,6 +366,7 @@ func (s *SetTaskArchivedService) Execute(ctx context.Context, userID, taskID str
 	if err := e.txManager.DoWithTx(ctx, f); err != nil {
 		return nil, err
 	}
+	e.boardChanges.ProjectsChanged(ctx, task.ProjectID)
 	return task, nil
 }
 
@@ -376,11 +378,13 @@ type DeleteTaskService struct {
 
 func (s *DeleteTaskService) Execute(ctx context.Context, userID, taskID string) error {
 	e := s.editor
-	return e.txManager.DoWithTx(ctx, func(ctx context.Context) error {
+	var projectID entity.ProjectID
+	if err := e.txManager.DoWithTx(ctx, func(ctx context.Context) error {
 		task, _, projects, err := e.lock(ctx, taskID, userID)
 		if err != nil {
 			return err
 		}
+		projectID = task.ProjectID
 		if err := projects[task.ProjectID].RequireActive(); err != nil {
 			return err
 		}
@@ -393,7 +397,11 @@ func (s *DeleteTaskService) Execute(ctx context.Context, userID, taskID string) 
 			return err
 		}
 		return e.tasks.SoftDelete(ctx, task.ID, now)
-	})
+	}); err != nil {
+		return err
+	}
+	e.boardChanges.ProjectsChanged(ctx, projectID)
+	return nil
 }
 
 // equal compares optional values: both nil or both set and equal.

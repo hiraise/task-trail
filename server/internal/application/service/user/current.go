@@ -27,6 +27,7 @@ type RenameService struct {
 	txManager      transaction.TxManager
 	clock          service.Clock
 	userRepository repository.UserRepository
+	boardChanges   service.BoardChangePublisher
 }
 
 func (s *RenameService) Execute(ctx context.Context, userID string, username *string) (*entity.UserAccount, error) {
@@ -46,6 +47,7 @@ func (s *RenameService) Execute(ctx context.Context, userID string, username *st
 	if err := s.txManager.DoWithTx(ctx, f); err != nil {
 		return nil, err
 	}
+	s.boardChanges.MemberProfileChanged(ctx, user.ID)
 	return user, nil
 }
 
