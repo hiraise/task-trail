@@ -1470,6 +1470,31 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /v1/boards/{boardId}/events:
+    parameters:
+      - $ref: "#/components/parameters/BoardId"
+    get:
+      tags: [boards]
+      operationId: streamBoardEvents
+      summary: Board invalidation events
+      description: |
+        Any board member; a non-member — `404`, as when reading the board. The response is an SSE stream.
+        Named `changed` events ask the client to refetch board data; `deleted` carries the same data and
+        closes the stream. Each event's `data` is a compact `BoardEvent` JSON object and contains no task
+        or user payload. The initial `retry: 3000` sets reconnection to three seconds. A `: keep-alive`
+        comment is sent every 20 seconds. The server closes the stream after 10 minutes so the client
+        reconnects and refreshes its session when needed. There is no replay: events have no IDs and
+        `Last-Event-ID` is not used; reconnecting refetches the current board (ADR-0047).
+      responses:
+        "500": { $ref: "#/components/responses/Internal" }
+        "200":
+          description: Board event stream
+          content:
+            text/event-stream:
+              schema: { type: string }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /v1/boards/{boardId}/projects:
     parameters:
       - $ref: "#/components/parameters/BoardId"
@@ -2715,6 +2740,13 @@ components:
           type: integer
           minimum: 0
           description: The tasks `listBoardTasks` returns to the current user
+    BoardEvent:
+      type: object
+      required: [boardId]
+      additionalProperties: false
+      description: The JSON `data` of named board `changed` and `deleted` SSE events (ADR-0047)
+      properties:
+        boardId: { $ref: "#/components/schemas/Uuid" }
     SearchResult:
       type: object
       required: [projects, boards, tasks]

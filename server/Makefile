@@ -5,6 +5,7 @@ mock:
 
 	mockgen -source=internal/domain/service/password/password.go -destination=test/mocks/mock_password.go -package=mocks -package=mocks -mock_names=Service=MockPasswordService
 	mockgen -source=internal/domain/service/access_token.go -destination=test/mocks/mock_access_token.go -package=mocks -mock_names=Service=MockAccessTokenService
+	mockgen -source=internal/domain/service/board_events.go -destination=test/mocks/mock_board_events.go -package=mocks
 	mockgen -source=internal/domain/repository/refresh_token.go -destination=test/mocks/mock_refresh_token.go -package=mocks -mock_names=Service=MockRefreshTokenRepository
 	mockgen -source=internal/domain/repository/user.go -destination=test/mocks/mock_user.go -package=mocks -mock_names=Service=MockUserRepository
 	mockgen -source=internal/domain/repository/settings.go -destination=test/mocks/mock_settings.go -package=mocks -mock_names=Service=MockSettingsRepository

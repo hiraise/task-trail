@@ -584,6 +584,13 @@ export type Board = {
 };
 
 /**
+ * The JSON `data` of named board `changed` and `deleted` SSE events (ADR-0047)
+ */
+export type BoardEvent = {
+    boardId: Uuid;
+};
+
+/**
  * Search results by group, in the shapes of the lists (ADR-0030)
  */
 export type SearchResult = {
@@ -3051,6 +3058,41 @@ export type UpdateBoardResponses = {
 };
 
 export type UpdateBoardResponse = UpdateBoardResponses[keyof UpdateBoardResponses];
+
+export type StreamBoardEventsData = {
+    body?: never;
+    path: {
+        boardId: Uuid;
+    };
+    query?: never;
+    url: '/v1/boards/{boardId}/events';
+};
+
+export type StreamBoardEventsErrors = {
+    /**
+     * `UNAUTHENTICATED` — not signed in or the session has expired
+     */
+    401: ApiError;
+    /**
+     * `NOT_FOUND` — the resource does not exist or the user is not a member of its project
+     */
+    404: ApiError;
+    /**
+     * `INTERNAL` — server error
+     */
+    500: ApiError;
+};
+
+export type StreamBoardEventsError = StreamBoardEventsErrors[keyof StreamBoardEventsErrors];
+
+export type StreamBoardEventsResponses = {
+    /**
+     * Board event stream
+     */
+    200: string;
+};
+
+export type StreamBoardEventsResponse = StreamBoardEventsResponses[keyof StreamBoardEventsResponses];
 
 export type SetBoardProjectsData = {
     body: SetBoardProjectsRequest;

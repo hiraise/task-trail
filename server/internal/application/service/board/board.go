@@ -37,6 +37,7 @@ type Deps struct {
 	BoardFactory *factory.BoardFactory
 	MemberRepo   repository.ProjectMemberRepository
 	UserRepo     repository.UserRepository
+	Events       service.BoardEventPublisher
 }
 
 func New(d Deps) *BoardModule {
@@ -51,7 +52,7 @@ func New(d Deps) *BoardModule {
 			factory:   d.BoardFactory,
 			checker:   c,
 		},
-		Rename:       &RenameBoardService{txManager: d.TxManager, clock: d.Clock, access: a, boards: d.BoardRepo},
+		Rename:       &RenameBoardService{txManager: d.TxManager, clock: d.Clock, access: a, boards: d.BoardRepo, events: d.Events},
 		SetProjects:  &SetBoardProjectsService{txManager: d.TxManager, access: a, boards: d.BoardRepo, checker: c},
 		AddMembers:   &AddBoardMembersService{txManager: d.TxManager, clock: d.Clock, access: a, boards: d.BoardRepo, checker: c},
 		RemoveMember: &RemoveBoardMemberService{txManager: d.TxManager, access: a, boards: d.BoardRepo},
@@ -201,6 +202,7 @@ type RenameBoardService struct {
 	clock     service.Clock
 	access    *access
 	boards    repository.BoardRepository
+	events    service.BoardEventPublisher
 }
 
 func (s *RenameBoardService) Execute(ctx context.Context, userID, boardID, name string) (*repository.BoardView, error) {
@@ -223,6 +225,7 @@ func (s *RenameBoardService) Execute(ctx context.Context, userID, boardID, name 
 	if err := s.txManager.DoWithTx(ctx, f); err != nil {
 		return nil, err
 	}
+	s.events.Publish(service.BoardEvent{Kind: service.BoardEventChanged, BoardID: entity.BoardID(boardID)})
 	return view, nil
 }
 
