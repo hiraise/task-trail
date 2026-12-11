@@ -16,15 +16,16 @@ in [AGENTS.md](../AGENTS.md), step-by-step plans — in `docs/plans/`
   ([ADR-0038](adr/0038-notifications.md)), mentions in comments with member suggestions after «@»
   ([ADR-0039](adr/0039-comment-mentions.md)). Plans of finished stages are deleted
   ([ADR-0041](adr/0041-delete-finished-stage-plans.md)).
-  Next — [stage 4](plans/stage-4/README.md), step 07: optimistic notification reading and no self
-  suggestions. Steps 01–06 are done (2026-12-10): the resolved-task contract and transactional server
-  guard, read-only web detail with reopen history, consistent resolved card/row names, disabled resolved
-  parent candidates and atomic kanban drop eligibility are covered by tests. Task creation accepts
-  project `labelIds`; the web form selects and creates labels, keeps them in the draft, clears them on
-  a project change and sends them in the same atomic create request. A browser-local profile setting
-  switches the protected shell between full width (the default) and centered 1280 px, with board-internal
-  overflow; password fields have one accessible suffix toggle, and the collapsed drawer uses a separate
-  icon-only service mark.
+  Next — [stage 4](plans/stage-4/README.md), step 08: semantic color preparation. Steps 01–07 are done
+  (2026-12-11): the resolved-task contract and transactional server guard, read-only web detail with
+  reopen history, consistent resolved card/row names, disabled resolved parent candidates and atomic
+  kanban drop eligibility are covered by tests. Task creation accepts project `labelIds`; the web form
+  selects and creates labels, keeps them in the draft, clears them on a project change and sends them in
+  the same atomic create request. A browser-local profile setting switches the protected shell between
+  full width (the default) and centered 1280 px, with board-internal overflow; password fields have one
+  accessible suffix toggle, and the collapsed drawer uses a separate icon-only service mark. Notification
+  reads update the list and badge optimistically with exact rollback, Read all uses the total unread
+  count, and comment suggestions exclude the current user for both new and edited comments.
 - **Server** (`server/`) implements the whole API contract `api/openapi.yaml` (conventions —
   [ADR-0018](adr/0018-api-conventions.md)): sign-in, the first account and invitations, password
   reset; users and files; projects with keys and members; fixed statuses and tasks with keys;
@@ -54,7 +55,7 @@ in [AGENTS.md](../AGENTS.md), step-by-step plans — in `docs/plans/`
    of all screens first (step 0, ADR-0025).
 5. **Stage 4 — in progress for release 1.0.2.** Resolved-task workflow, UI and notification fixes,
    labels at creation, dark theme and open-board SSE. The [plan](plans/stage-4/README.md) has approved
-   mockups and accepted ADR-0044…0047 and 0049; step 06 is next.
+   mockups and accepted ADR-0044…0047 and 0049; step 08 is next.
 
 There is no mobile app; the web client is adaptive. Also planned:
 

@@ -168,6 +168,9 @@ Task detail follows ADR-0044, the naming rule in ADR-0049 and artboards A1–A5 
 - `TaskActivity.readOnly` remains archive-only: a resolved task accepts new comments and keeps the
   ordinary comment edit/delete menus. Reopening is the existing `done → open` `status_changed`
   event, rendered by `EventItem` with actor and timestamp.
+- `CommentInput` filters the current user out of project members before `useMentionSuggestions`, for
+  both new and edited comments. Existing self tokens stay in the text; the server still prevents
+  self-notifications (ADR-0039).
 
 ## Task cards
 
@@ -280,7 +283,11 @@ Notifications (ADR-0038), artboard F of the stage 3 canvas.
   actor's `UserAvatar` or, for reminders, `ICONS.calendar` in a 32 px `--bg-secondary` circle
   (`--icon-critical` for overdue); the sentence 14/18 with the actor at weight 500; the comment start
   in `body-reg-2` gray; «DS-12 · Название» and the time in `caption-reg` gray, one line with «…»;
-  unread — `--bg-secondary-2` and an 8 px `--icon-accent` dot. A click marks it read and opens the task.
+  unread — `--bg-secondary-2` and an 8 px `--icon-accent` dot. Opening `/notifications` reads nothing;
+  a click marks only that row read and opens the task. Reading one/all updates the list and unread badge
+  optimistically, restores both exact cache snapshots on error and invalidates on settlement. «Прочитать
+  все» is enabled from the total unread count, with the loaded-list check only as a loading fallback, so
+  older unread rows beyond the newest 100 do not disable it.
 - Empty — `EmptyListState` with our picture (a bell in a light blue circle,
   `assets/elements/notifications-empty.svg`); loading — six `aria-busy` placeholder rows on
   `--bg-secondary`.
