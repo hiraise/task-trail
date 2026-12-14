@@ -1,5 +1,6 @@
 export * from "./apiAdminRepository";
 export * from "./apiAuthRepository";
+export * from "./apiBoardEventRepository";
 export * from "./apiBoardRepository";
 export * from "./apiFileRepository";
 export * from "./apiLabelRepository";

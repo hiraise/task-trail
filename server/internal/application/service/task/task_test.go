@@ -31,13 +31,14 @@ const (
 var now = time.Date(2026, 10, 21, 12, 0, 0, 0, time.UTC)
 
 type deps struct {
-	tx       *mocks.MockTxManager
-	projects *mocks.MockProjectRepository
-	members  *mocks.MockProjectMemberRepository
-	tasks    *mocks.MockTaskRepository
-	events   *mocks.MockTaskEventRepository
-	comments *mocks.MockCommentRepository
-	labels   *mocks.MockLabelRepository
+	tx           *mocks.MockTxManager
+	boardChanges *mocks.MockBoardChangePublisher
+	projects     *mocks.MockProjectRepository
+	members      *mocks.MockProjectMemberRepository
+	tasks        *mocks.MockTaskRepository
+	events       *mocks.MockTaskEventRepository
+	comments     *mocks.MockCommentRepository
+	labels       *mocks.MockLabelRepository
 	// attachments, files, storage and users — attachments of tasks (ADR-0037)
 	attachments *mocks.MockAttachmentRepository
 	files       *mocks.MockFileRepository
@@ -48,15 +49,22 @@ type deps struct {
 }
 
 func newModule(t *testing.T) (*task.TaskModule, *deps) {
+	return newModuleWithChanges(t, func(changes *mocks.MockBoardChangePublisher) {
+		changes.EXPECT().ProjectsChanged(txtest.OutsideTx, gomock.Any()).AnyTimes()
+	})
+}
+
+func newModuleWithChanges(t *testing.T, configure func(*mocks.MockBoardChangePublisher)) (*task.TaskModule, *deps) {
 	ctrl := gomock.NewController(t)
 	d := &deps{
-		tx:       mocks.NewMockTxManager(ctrl),
-		projects: mocks.NewMockProjectRepository(ctrl),
-		members:  mocks.NewMockProjectMemberRepository(ctrl),
-		tasks:    mocks.NewMockTaskRepository(ctrl),
-		events:   mocks.NewMockTaskEventRepository(ctrl),
-		comments: mocks.NewMockCommentRepository(ctrl),
-		labels:   mocks.NewMockLabelRepository(ctrl),
+		tx:           mocks.NewMockTxManager(ctrl),
+		boardChanges: mocks.NewMockBoardChangePublisher(ctrl),
+		projects:     mocks.NewMockProjectRepository(ctrl),
+		members:      mocks.NewMockProjectMemberRepository(ctrl),
+		tasks:        mocks.NewMockTaskRepository(ctrl),
+		events:       mocks.NewMockTaskEventRepository(ctrl),
+		comments:     mocks.NewMockCommentRepository(ctrl),
+		labels:       mocks.NewMockLabelRepository(ctrl),
 
 		attachments: mocks.NewMockAttachmentRepository(ctrl),
 		files:       mocks.NewMockFileRepository(ctrl),
@@ -65,10 +73,12 @@ func newModule(t *testing.T) (*task.TaskModule, *deps) {
 
 		notifications: mocks.NewMockNotificationRepository(ctrl),
 	}
+	configure(d.boardChanges)
 	clk := clock.New(now)
 	return task.New(task.Deps{
 		TxManager:    d.tx,
 		Clock:        clk,
+		BoardChanges: d.boardChanges,
 		ProjectRepo:  d.projects,
 		MemberRepo:   d.members,
 		TaskRepo:     d.tasks,

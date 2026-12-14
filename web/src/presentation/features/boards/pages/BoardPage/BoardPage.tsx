@@ -9,7 +9,7 @@ import { boardsTexts } from "@/shared/locales/boards";
 
 import { FloatingButton } from "../../../projects/components";
 import { BoardHeader, BoardMembers, BoardProjects, BoardTasks, KanbanBoard } from "../../components";
-import { useBoard, useBoardMenuItems, useIsBoardOwner } from "../../hooks";
+import { useBoard, useBoardEvents, useBoardMenuItems, useIsBoardOwner } from "../../hooks";
 
 import styles from "./BoardPage.module.css";
 
@@ -80,6 +80,8 @@ interface BoardScreenProps {
  */
 function BoardScreen({ boardId, backTo, withCreateTask = false, children }: BoardScreenProps) {
   const { data: board, isError } = useBoard(boardId);
+
+  useBoardEvents(boardId, { enabled: board !== undefined });
   const { menuItems } = useBoardMenuItems(board);
   const isOwner = useIsBoardOwner(board);
   const { showBoardSettings } = useGlobalModals();

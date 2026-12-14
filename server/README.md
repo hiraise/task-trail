@@ -74,6 +74,18 @@ database: an interrupted upload leaves them. The cleanup does not touch files wi
 A backup is the database, the `FILES_DIR` directory and `APP_SECRET` together
 ([ADR-0015](../docs/adr/0015-settings-in-admin-ui.md)).
 
+## Board event streams
+
+`GET /v1/boards/{boardId}/events` returns an authenticated `text/event-stream` to board members. Named
+`changed` and `deleted` events contain only `boardId`; clients refetch authorized board data instead of
+receiving task or user payloads. A heartbeat comment is sent every 20 seconds, and the server closes each
+stream after 10 minutes. The web client then reconnects, performs ordinary session refresh and access
+checks, and resynchronizes current state; there is no event replay.
+
+Subscriptions live in one server's memory, so live updates require a single server instance. Horizontal
+scaling needs a cross-instance transport and a new ADR. Proxy requirements and the event contract are in
+[ADR-0047](../docs/adr/0047-board-sse.md).
+
 ## Periodic jobs
 
 The server runs them itself, at start and then on a schedule (`internal/app/app.go`); a failed job is

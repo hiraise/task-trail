@@ -45,13 +45,14 @@ type TaskModule struct {
 
 // Deps are the dependencies of the task module.
 type Deps struct {
-	TxManager   transaction.TxManager
-	Clock       service.Clock
-	ProjectRepo repository.ProjectRepository
-	MemberRepo  repository.ProjectMemberRepository
-	TaskRepo    repository.TaskRepository
-	TaskFactory *factory.TaskFactory
-	UserRepo    repository.UserRepository
+	TxManager    transaction.TxManager
+	Clock        service.Clock
+	BoardChanges service.BoardChangePublisher
+	ProjectRepo  repository.ProjectRepository
+	MemberRepo   repository.ProjectMemberRepository
+	TaskRepo     repository.TaskRepository
+	TaskFactory  *factory.TaskFactory
+	UserRepo     repository.UserRepository
 	// CommentRepo, CommentFactory, EventRepo and EventFactory — the task feed (ADR-0028).
 	CommentRepo    repository.CommentRepository
 	CommentFactory *factory.CommentFactory
@@ -71,7 +72,8 @@ type Deps struct {
 
 func New(d Deps) *TaskModule {
 	e := &editor{
-		txManager: d.TxManager, clock: d.Clock, projects: d.ProjectRepo, members: d.MemberRepo, tasks: d.TaskRepo,
+		txManager: d.TxManager, clock: d.Clock, boardChanges: d.BoardChanges,
+		projects: d.ProjectRepo, members: d.MemberRepo, tasks: d.TaskRepo,
 		events: d.EventRepo, newEvent: d.EventFactory, labels: d.LabelRepo,
 		notifications: d.NotificationRepo, newNotification: d.NotificationFactory,
 	}
@@ -107,14 +109,15 @@ func New(d Deps) *TaskModule {
 
 // editor changes tasks under the lock of their project (TaskRepository).
 type editor struct {
-	txManager transaction.TxManager
-	clock     service.Clock
-	projects  repository.ProjectRepository
-	members   repository.ProjectMemberRepository
-	tasks     repository.TaskRepository
-	events    repository.TaskEventRepository
-	newEvent  *factory.TaskEventFactory
-	labels    repository.LabelRepository
+	txManager    transaction.TxManager
+	clock        service.Clock
+	boardChanges service.BoardChangePublisher
+	projects     repository.ProjectRepository
+	members      repository.ProjectMemberRepository
+	tasks        repository.TaskRepository
+	events       repository.TaskEventRepository
+	newEvent     *factory.TaskEventFactory
+	labels       repository.LabelRepository
 	// notifications and newNotification — notifications of the people a change concerns (ADR-0038).
 	notifications   repository.NotificationRepository
 	newNotification *factory.NotificationFactory
@@ -229,11 +232,13 @@ func (e *editor) edit(ctx context.Context, userID, taskID string, also []entity.
 	apply func(ctx context.Context, task *entity.Task, projects map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error),
 ) (*entity.Task, error) {
 	var task *entity.Task
+	var projectIDs []entity.ProjectID
 	f := func(ctx context.Context) error {
 		t, _, projects, err := e.lock(ctx, taskID, userID, also...)
 		if err != nil {
 			return err
 		}
+		projectIDs = append(projectIDs, t.ProjectID)
 		if err := projects[t.ProjectID].RequireActive(); err != nil {
 			return err
 		}
@@ -249,6 +254,7 @@ func (e *editor) edit(ctx context.Context, userID, taskID string, also []entity.
 		if err != nil {
 			return err
 		}
+		projectIDs = append(projectIDs, t.ProjectID)
 		if err := e.tasks.Update(ctx, t); err != nil {
 			return err
 		}
@@ -261,6 +267,7 @@ func (e *editor) edit(ctx context.Context, userID, taskID string, also []entity.
 	if err := e.txManager.DoWithTx(ctx, f); err != nil {
 		return nil, err
 	}
+	e.boardChanges.ProjectsChanged(ctx, projectIDs...)
 	return task, nil
 }
 

@@ -33,6 +33,7 @@ type ProjectModule struct {
 type Deps struct {
 	TxManager         transaction.TxManager
 	Clock             service.Clock
+	BoardChanges      service.BoardChangePublisher
 	ProjectRepo       repository.ProjectRepository
 	ProjectFactory    *factory.ProjectFactory
 	MemberRepo        repository.ProjectMemberRepository
@@ -69,12 +70,18 @@ func New(d Deps) *ProjectModule {
 			members:   d.MemberRepo,
 			inviter:   invitations,
 		},
-		Update:      &UpdateProjectService{txManager: d.TxManager, clock: d.Clock, access: access, projects: d.ProjectRepo},
-		SetArchived: &SetProjectArchivedService{txManager: d.TxManager, clock: d.Clock, access: access, projects: d.ProjectRepo},
-		Delete:      &DeleteProjectService{txManager: d.TxManager, clock: d.Clock, access: access, projects: d.ProjectRepo},
-		Candidates:  &CandidatesService{members: d.MemberRepo, users: d.UserRepo},
-		Members:     &ListMembersService{members: d.MemberRepo},
-		AddMembers:  &AddMembersService{txManager: d.TxManager, access: access, inviter: invitations},
+		Update: &UpdateProjectService{
+			txManager: d.TxManager, clock: d.Clock, access: access, projects: d.ProjectRepo, boardChanges: d.BoardChanges,
+		},
+		SetArchived: &SetProjectArchivedService{
+			txManager: d.TxManager, clock: d.Clock, access: access, projects: d.ProjectRepo, boardChanges: d.BoardChanges,
+		},
+		Delete: &DeleteProjectService{
+			txManager: d.TxManager, clock: d.Clock, access: access, projects: d.ProjectRepo, boardChanges: d.BoardChanges,
+		},
+		Candidates: &CandidatesService{members: d.MemberRepo, users: d.UserRepo},
+		Members:    &ListMembersService{members: d.MemberRepo},
+		AddMembers: &AddMembersService{txManager: d.TxManager, access: access, inviter: invitations, boardChanges: d.BoardChanges},
 		ChangeRole: &ChangeRoleService{
 			txManager: d.TxManager,
 			clock:     d.Clock,
@@ -83,18 +90,20 @@ func New(d Deps) *ProjectModule {
 			users:     d.UserRepo,
 		},
 		RemoveMember: &RemoveMemberService{
-			txManager: d.TxManager,
-			clock:     d.Clock,
-			access:    access,
-			members:   d.MemberRepo,
-			leaver:    leaver,
+			txManager:    d.TxManager,
+			clock:        d.Clock,
+			access:       access,
+			members:      d.MemberRepo,
+			leaver:       leaver,
+			boardChanges: d.BoardChanges,
 		},
 		Leave: &LeaveService{
-			txManager: d.TxManager,
-			clock:     d.Clock,
-			access:    access,
-			members:   d.MemberRepo,
-			leaver:    leaver,
+			txManager:    d.TxManager,
+			clock:        d.Clock,
+			access:       access,
+			members:      d.MemberRepo,
+			leaver:       leaver,
+			boardChanges: d.BoardChanges,
 		},
 	}
 }

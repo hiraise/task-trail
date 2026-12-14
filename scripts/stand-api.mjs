@@ -63,8 +63,19 @@ export function createSession() {
     return { url, status: response.status, ok: response.ok, data, text, headers: response.headers };
   }
 
+  async function stream(path, { signal } = {}) {
+    const url = path.startsWith("/api/") ? path : `/api${path}`;
+    const response = await fetch(WEB + url, {
+      headers: { cookie: cookieHeader(url) },
+      signal,
+    });
+    remember(response);
+    return response;
+  }
+
   return {
     request,
+    stream,
     cookie: (name) => [...jar.values()].find((item) => item.name === name),
   };
 }

@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"task-trail/internal/application/service/board"
+	"task-trail/internal/domain/service"
 	"task-trail/internal/pkg/contextmanager"
 	"task-trail/internal/presentation/http/v1/request"
 	"task-trail/internal/presentation/http/v1/response"
@@ -14,8 +15,9 @@ import (
 
 // boardRoutes are boards: /v1/boards/* in the contract (ADR-0029).
 type boardRoutes struct {
-	cm       *contextmanager.GinContextManager
-	services *board.BoardModule
+	cm              *contextmanager.GinContextManager
+	services        *board.BoardModule
+	eventSubscriber service.BoardEventSubscriber
 }
 
 func (r *boardRoutes) userID(c *gin.Context) string {
@@ -177,10 +179,11 @@ func (r *boardRoutes) tasks(c *gin.Context) {
 func NewBoardRouter(
 	router *gin.RouterGroup,
 	services *board.BoardModule,
+	eventSubscriber service.BoardEventSubscriber,
 	authMW gin.HandlerFunc,
 	cm *contextmanager.GinContextManager,
 ) {
-	r := &boardRoutes{cm: cm, services: services}
+	r := &boardRoutes{cm: cm, services: services, eventSubscriber: eventSubscriber}
 	g := router.Group("/boards", authMW)
 	g.GET("", r.list)
 	g.POST("", r.create)
@@ -192,4 +195,5 @@ func NewBoardRouter(
 	g.DELETE("/:boardId/members/:userId", r.removeMember)
 	g.DELETE("/:boardId/leave", r.leave)
 	g.GET("/:boardId/tasks", r.tasks)
+	g.GET("/:boardId/events", r.events)
 }

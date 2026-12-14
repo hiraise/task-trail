@@ -8,6 +8,7 @@ import (
 	"task-trail/internal/application/service/access"
 	"task-trail/internal/application/service/admin"
 	"task-trail/internal/application/service/board"
+	"task-trail/internal/application/service/boardchange"
 	"task-trail/internal/application/service/file"
 	"task-trail/internal/application/service/label"
 	notifications "task-trail/internal/application/service/notification"
@@ -18,6 +19,7 @@ import (
 	"task-trail/internal/domain/factory"
 	"task-trail/internal/domain/service"
 	"task-trail/internal/infrastructure/repository/persistent"
+	"task-trail/internal/infrastructure/service/boardevent"
 	"task-trail/internal/infrastructure/service/clock"
 	"task-trail/internal/infrastructure/service/filestorage"
 	"task-trail/internal/infrastructure/service/id"
@@ -125,11 +127,14 @@ func New(pool *pgxpool.Pool, cfg *config.Config, clk service.Clock, l logger.Log
 
 	storage := filestorage.NewDisk(cfg.App.FilesDir)
 	txManager := persistent.NewPgTxManager(pool)
+	boardEvents := boardevent.NewHub()
 	userFactory := factory.NewUserFactory(idGen, clk)
 	userRepo := persistent.NewUserRepo(pool, userFactory)
 	fileRepo := persistent.NewFileRepo(pool)
 	memberRepo := persistent.NewProjectMemberRepo(pool, userFactory)
 	projectRepo := persistent.NewProjectRepo(pool)
+	boardRepo := persistent.NewBoardRepo(pool, userFactory)
+	boardChanges := boardchange.NewPublisher(boardRepo, boardEvents, l)
 	taskRepo := persistent.NewTaskRepo(pool)
 	eventRepo := persistent.NewTaskEventRepo(pool)
 	eventFactory := factory.NewTaskEventFactory(idGen)
@@ -160,12 +165,13 @@ func New(pool *pgxpool.Pool, cfg *config.Config, clk service.Clock, l logger.Log
 	fileFactory := factory.NewFileFactory(idGen, clk)
 	attachmentRepo := persistent.NewAttachmentRepo(pool)
 	userModule := user.New(user.Deps{
-		TxManager:   txManager,
-		Clock:       clk,
-		UserRepo:    userRepo,
-		FileRepo:    fileRepo,
-		FileFactory: fileFactory,
-		FileStorage: storage,
+		TxManager:    txManager,
+		Clock:        clk,
+		BoardChanges: boardChanges,
+		UserRepo:     userRepo,
+		FileRepo:     fileRepo,
+		FileFactory:  fileFactory,
+		FileStorage:  storage,
 	})
 	fileModule := file.New(file.Deps{
 		Clock:          clk,
@@ -179,6 +185,7 @@ func New(pool *pgxpool.Pool, cfg *config.Config, clk service.Clock, l logger.Log
 	projectModule := project.New(project.Deps{
 		TxManager:         txManager,
 		Clock:             clk,
+		BoardChanges:      boardChanges,
 		ProjectRepo:       projectRepo,
 		ProjectFactory:    factory.NewProjectFactory(idGen, clk),
 		MemberRepo:        memberRepo,
@@ -195,6 +202,7 @@ func New(pool *pgxpool.Pool, cfg *config.Config, clk service.Clock, l logger.Log
 	labelModule := label.New(label.Deps{
 		TxManager:    txManager,
 		Clock:        clk,
+		BoardChanges: boardChanges,
 		ProjectRepo:  projectRepo,
 		MemberRepo:   memberRepo,
 		LabelRepo:    labelRepo,
@@ -204,6 +212,7 @@ func New(pool *pgxpool.Pool, cfg *config.Config, clk service.Clock, l logger.Log
 	taskModule := task.New(task.Deps{
 		TxManager:      txManager,
 		Clock:          clk,
+		BoardChanges:   boardChanges,
 		ProjectRepo:    projectRepo,
 		MemberRepo:     memberRepo,
 		TaskRepo:       taskRepo,
@@ -233,7 +242,6 @@ func New(pool *pgxpool.Pool, cfg *config.Config, clk service.Clock, l logger.Log
 		EmailDelay:       notificationEmailDelay,
 		EmailMaxAge:      notificationEmailMaxAge,
 	})
-	boardRepo := persistent.NewBoardRepo(pool, userFactory)
 	boardModule := board.New(board.Deps{
 		TxManager:    txManager,
 		Clock:        clk,
@@ -241,6 +249,7 @@ func New(pool *pgxpool.Pool, cfg *config.Config, clk service.Clock, l logger.Log
 		BoardFactory: factory.NewBoardFactory(idGen, clk),
 		MemberRepo:   memberRepo,
 		UserRepo:     userRepo,
+		Events:       boardEvents,
 	})
 	searchModule := search.New(search.Deps{ProjectRepo: projectRepo, BoardRepo: boardRepo, TaskRepo: taskRepo})
 	adminModule := admin.New(admin.Deps{
@@ -257,7 +266,7 @@ func New(pool *pgxpool.Pool, cfg *config.Config, clk service.Clock, l logger.Log
 		middleware.NewAuth(accessTokenService, contextManager),
 		middleware.NewOptionalAuth(accessTokenService, contextManager),
 		middleware.NewAdmin(accessModule.AdminCheck, contextManager),
-		v1.Modules{Access: accessModule, User: userModule, File: fileModule, Project: projectModule, Task: taskModule, Board: boardModule, Label: labelModule, Search: searchModule, Admin: adminModule, Notification: notificationModule})
+		v1.Modules{Access: accessModule, User: userModule, File: fileModule, Project: projectModule, Task: taskModule, Board: boardModule, BoardEvents: boardEvents, Label: labelModule, Search: searchModule, Admin: adminModule, Notification: notificationModule})
 	return &Server{
 		Engine:  engine,
 		Access:  accessModule,

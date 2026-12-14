@@ -77,10 +77,11 @@ func (s *CreateProjectService) Execute(ctx context.Context, userID string, data 
 // UpdateProjectService changes the name and description: the owner or an administrator;
 // the key — only the owner (ADR-0026).
 type UpdateProjectService struct {
-	txManager transaction.TxManager
-	clock     service.Clock
-	access    *access
-	projects  repository.ProjectRepository
+	txManager    transaction.TxManager
+	clock        service.Clock
+	access       *access
+	projects     repository.ProjectRepository
+	boardChanges service.BoardChangePublisher
 }
 
 func (s *UpdateProjectService) Execute(ctx context.Context, userID, projectID string, changes dto.ProjectChanges) (*repository.ProjectView, error) {
@@ -120,16 +121,18 @@ func (s *UpdateProjectService) Execute(ctx context.Context, userID, projectID st
 	if err := s.txManager.DoWithTx(ctx, f); err != nil {
 		return nil, err
 	}
+	s.boardChanges.ProjectsChanged(ctx, entity.ProjectID(projectID))
 	return view, nil
 }
 
 // SetProjectArchivedService archives or restores a project: only the owner (ADR-0027). The same value
 // again changes nothing. The tasks keep their own archive flags.
 type SetProjectArchivedService struct {
-	txManager transaction.TxManager
-	clock     service.Clock
-	access    *access
-	projects  repository.ProjectRepository
+	txManager    transaction.TxManager
+	clock        service.Clock
+	access       *access
+	projects     repository.ProjectRepository
+	boardChanges service.BoardChangePublisher
 }
 
 func (s *SetProjectArchivedService) Execute(ctx context.Context, userID, projectID string, archived bool) (*repository.ProjectView, error) {
@@ -156,19 +159,21 @@ func (s *SetProjectArchivedService) Execute(ctx context.Context, userID, project
 	if err := s.txManager.DoWithTx(ctx, f); err != nil {
 		return nil, err
 	}
+	s.boardChanges.ProjectsChanged(ctx, entity.ProjectID(projectID))
 	return view, nil
 }
 
 // DeleteProjectService soft-deletes a project along with its tasks (ADR-0001): only the owner.
 type DeleteProjectService struct {
-	txManager transaction.TxManager
-	clock     service.Clock
-	access    *access
-	projects  repository.ProjectRepository
+	txManager    transaction.TxManager
+	clock        service.Clock
+	access       *access
+	projects     repository.ProjectRepository
+	boardChanges service.BoardChangePublisher
 }
 
 func (s *DeleteProjectService) Execute(ctx context.Context, userID, projectID string) error {
-	return s.txManager.DoWithTx(ctx, func(ctx context.Context) error {
+	if err := s.txManager.DoWithTx(ctx, func(ctx context.Context) error {
 		project, member, err := s.access.lock(ctx, projectID, userID)
 		if err != nil {
 			return err
@@ -177,7 +182,11 @@ func (s *DeleteProjectService) Execute(ctx context.Context, userID, projectID st
 			return err
 		}
 		return s.projects.SoftDelete(ctx, project.ID, s.clock.Now())
-	})
+	}); err != nil {
+		return err
+	}
+	s.boardChanges.ProjectsChanged(ctx, entity.ProjectID(projectID))
+	return nil
 }
 
 // CandidatesService returns whom the user can invite to a project: people from their projects.

@@ -8,9 +8,10 @@
 // changes its priority (ADR-0033) and due date (ADR-0034), tags it with a label the invitee creates and the
 // owner deletes (ADR-0035), adds and deletes a subtask (ADR-0036), finds it by key and by part of its
 // name (ADR-0030), attaches, downloads and deletes a file (ADR-0037), uploads an avatar of the maximum
-// size through the proxy. At the end the project is deleted; the invitee stays
-// a user of the stack. Run: scripts/dev.sh smoke.
+// size through the proxy. A separate board checks SSE rename, member disconnect and deletion through nginx
+// (ADR-0047). At the end the project is deleted; the invitee stays a user of the stack. Run: scripts/dev.sh smoke.
 import { ADMIN, MAIL, WEB, createSession, randomProjectKey } from "./stand-api.mjs";
+import { openEventStream } from "./stand-sse.mjs";
 
 const invitee = {
   email: `smoke-${Date.now()}@tasktrail.local`,
@@ -211,6 +212,44 @@ try {
   await call(member, "DELETE", `/v1/boards/${board?.id}/leave`, 204);
   await call(member, "GET", `/v1/boards/${board?.id}`, 404);
   await call(admin, "DELETE", `/v1/boards/${board?.id}`, 204);
+
+  // Board SSE (ADR-0047): a separate board keeps the self-leave scenario above unchanged
+  const sseBoard = await call(admin, "POST", "/v1/boards", 201, {
+    json: { name: "Дымовая SSE-доска", projectIds: [projectId], memberIds: [joined?.id] },
+  });
+  const ssePath = `/v1/boards/${sseBoard?.id}/events`;
+  const sseController = new AbortController();
+  try {
+    const memberEvents = await openEventStream(member, ssePath, { signal: sseController.signal });
+    const sseName = "Дымовая SSE-доска, переименованная";
+    await call(admin, "PATCH", `/v1/boards/${sseBoard?.id}`, 200, { json: { name: sseName } });
+    const changed = await memberEvents.nextEvent();
+    const changedData = JSON.parse(changed?.data ?? "null");
+    check(
+      changed?.event === "changed" && changedData?.boardId === sseBoard?.id && Object.keys(changedData).length === 1,
+      `member receives only the board ID in SSE changed → ${changed?.event}, ${changed?.data}`,
+    );
+    const renamed = await call(member, "GET", `/v1/boards/${sseBoard?.id}`, 200);
+    check(renamed?.name === sseName, "member refetches the renamed board through the generic API route");
+
+    await call(admin, "DELETE", `/v1/boards/${sseBoard?.id}/members/${joined?.id}`, 204);
+    check((await memberEvents.nextEvent()) === null, "removing the member closes the member's SSE stream");
+    const reconnect = await member.stream(ssePath, { signal: sseController.signal });
+    await reconnect.body?.cancel();
+    check(reconnect.status === 404, `removed member cannot reconnect to SSE → ${reconnect.status}`);
+
+    const adminEvents = await openEventStream(admin, ssePath, { signal: sseController.signal });
+    await call(admin, "DELETE", `/v1/boards/${sseBoard?.id}`, 204);
+    const deleted = await adminEvents.nextEvent();
+    const deletedData = JSON.parse(deleted?.data ?? "null");
+    check(
+      deleted?.event === "deleted" && deletedData?.boardId === sseBoard?.id && Object.keys(deletedData).length === 1,
+      `owner receives only the board ID in SSE deleted → ${deleted?.event}, ${deleted?.data}`,
+    );
+    check((await adminEvents.nextEvent()) === null, "board deletion closes the owner's SSE stream after deleted");
+  } finally {
+    sseController.abort();
+  }
 
   // Attachments (ADR-0037): the member attaches a text file, lists it, downloads it with the session
   // (a guest gets 401) and deletes it

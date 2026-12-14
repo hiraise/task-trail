@@ -21,12 +21,13 @@ type UserModule struct {
 
 // Deps are the dependencies of the user module.
 type Deps struct {
-	TxManager   transaction.TxManager
-	Clock       service.Clock
-	UserRepo    repository.UserRepository
-	FileRepo    repository.FileRepository
-	FileFactory *factory.FileFactory
-	FileStorage service.FileStorage
+	TxManager    transaction.TxManager
+	Clock        service.Clock
+	BoardChanges service.BoardChangePublisher
+	UserRepo     repository.UserRepository
+	FileRepo     repository.FileRepository
+	FileFactory  *factory.FileFactory
+	FileStorage  service.FileStorage
 }
 
 func New(d Deps) *UserModule {
@@ -36,6 +37,7 @@ func New(d Deps) *UserModule {
 			txManager:      d.TxManager,
 			clock:          d.Clock,
 			userRepository: d.UserRepo,
+			boardChanges:   d.BoardChanges,
 		},
 		UploadAvatar: &UploadAvatarService{
 			txManager:      d.TxManager,
@@ -44,6 +46,7 @@ func New(d Deps) *UserModule {
 			fileRepository: d.FileRepo,
 			fileFactory:    d.FileFactory,
 			storage:        d.FileStorage,
+			boardChanges:   d.BoardChanges,
 		},
 		Profile: &ProfileService{userRepository: d.UserRepo},
 		SetEmailNotifications: &SetEmailNotificationsService{

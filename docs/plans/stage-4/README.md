@@ -36,11 +36,11 @@ from mention suggestions is a UI bug fix, so those items need no new ADR.
 | [07](07-notifications-mentions.md) | done | Optimistic notification reading and no self suggestions |
 | [08](08-semantic-color-preparation.md) | done | Token-only colors with unchanged light rendering |
 | [09](09-dark-theme.md) | done | Complete browser-local dark theme |
-| [10](10-server-board-sse-stream.md) | next | Authenticated SSE endpoint, bounded hub and proof event |
-| [11](11-server-board-sse-publication.md) | pending | Post-commit publication for every board-visible change |
-| [12](12-web-board-sse.md) | pending | EventSource synchronization and session recovery |
-| [13](13-board-sse-proxy-smoke.md) | pending | nginx, deployment docs and two-user smoke |
-| [14](14-finish-stage.md) | pending | Final acceptance, roadmap update and plan deletion |
+| [10](10-server-board-sse-stream.md) | done | Authenticated SSE endpoint, bounded hub and proof event |
+| [11](11-server-board-sse-publication.md) | done | Post-commit publication for every board-visible change |
+| [12](12-web-board-sse.md) | done | EventSource synchronization and session recovery |
+| [13](13-board-sse-proxy-smoke.md) | done | nginx, deployment docs and two-user smoke |
+| [14](14-finish-stage.md) | next | Final acceptance, roadmap update and plan deletion |
 
 Do not start an implementation step before its contract/server dependency is merged. Steps 06–09 may be
 reordered with steps 01–05, but step 03 requires step 02, step 09 requires step 08, and steps 10–13 stay

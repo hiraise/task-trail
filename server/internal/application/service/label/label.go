@@ -25,6 +25,7 @@ type LabelModule struct {
 type Deps struct {
 	TxManager    transaction.TxManager
 	Clock        service.Clock
+	BoardChanges service.BoardChangePublisher
 	ProjectRepo  repository.ProjectRepository
 	MemberRepo   repository.ProjectMemberRepository
 	LabelRepo    repository.LabelRepository
@@ -36,8 +37,12 @@ func New(d Deps) *LabelModule {
 	return &LabelModule{
 		List:   &ListLabelsService{members: d.MemberRepo, labels: d.LabelRepo},
 		Create: &CreateLabelService{txManager: d.TxManager, access: a, labels: d.LabelRepo, factory: d.LabelFactory},
-		Update: &UpdateLabelService{txManager: d.TxManager, clock: d.Clock, access: a, labels: d.LabelRepo},
-		Delete: &DeleteLabelService{txManager: d.TxManager, access: a, labels: d.LabelRepo},
+		Update: &UpdateLabelService{
+			txManager: d.TxManager, clock: d.Clock, access: a, labels: d.LabelRepo, boardChanges: d.BoardChanges,
+		},
+		Delete: &DeleteLabelService{
+			txManager: d.TxManager, access: a, labels: d.LabelRepo, boardChanges: d.BoardChanges,
+		},
 	}
 }
 
@@ -102,10 +107,11 @@ func (s *CreateLabelService) Execute(ctx context.Context, userID, projectID stri
 
 // UpdateLabelService — the owner or an admin renames or recolors a label.
 type UpdateLabelService struct {
-	txManager transaction.TxManager
-	clock     service.Clock
-	access    *access
-	labels    repository.LabelRepository
+	txManager    transaction.TxManager
+	clock        service.Clock
+	access       *access
+	labels       repository.LabelRepository
+	boardChanges service.BoardChangePublisher
 }
 
 func (s *UpdateLabelService) Execute(ctx context.Context, userID, projectID, labelID string, changes dto.LabelChanges) (*entity.Label, error) {
@@ -133,18 +139,20 @@ func (s *UpdateLabelService) Execute(ctx context.Context, userID, projectID, lab
 	if err := s.txManager.DoWithTx(ctx, f); err != nil {
 		return nil, err
 	}
+	s.boardChanges.ProjectsChanged(ctx, label.ProjectID)
 	return label, nil
 }
 
 // DeleteLabelService — the owner or an admin deletes a label at once, with its links to tasks.
 type DeleteLabelService struct {
-	txManager transaction.TxManager
-	access    *access
-	labels    repository.LabelRepository
+	txManager    transaction.TxManager
+	access       *access
+	labels       repository.LabelRepository
+	boardChanges service.BoardChangePublisher
 }
 
 func (s *DeleteLabelService) Execute(ctx context.Context, userID, projectID, labelID string) error {
-	return s.txManager.DoWithTx(ctx, func(ctx context.Context) error {
+	if err := s.txManager.DoWithTx(ctx, func(ctx context.Context) error {
 		member, err := s.access.lock(ctx, projectID, userID)
 		if err != nil {
 			return err
@@ -157,5 +165,9 @@ func (s *DeleteLabelService) Execute(ctx context.Context, userID, projectID, lab
 			return err
 		}
 		return s.labels.Delete(ctx, label.ID)
-	})
+	}); err != nil {
+		return err
+	}
+	s.boardChanges.ProjectsChanged(ctx, entity.ProjectID(projectID))
+	return nil
 }
