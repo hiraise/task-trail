@@ -214,6 +214,50 @@ func TestCreateTaskInStatus(t *testing.T) {
 	}
 }
 
+// A resolved task rejects content mutations but accepts a repeated status and reopening (ADR-0044).
+func TestResolvedTaskReadOnly(t *testing.T) {
+	s := apitest.New(t, contract.Load(t))
+	registerAdmin(t, s)
+	design := createProject(t, s, "Дизайн-система").Project.ID
+	backend := createProject(t, s, "Бэкенд").Project.ID
+	button := createTask(t, s, design, "Кнопка", "")
+	parent := createTask(t, s, design, "Родитель", "")
+	bug := createLabel(t, s, design, "Баг", "red")
+	setLabels(t, s, button.ID, bug.ID)
+	path := "/v1/tasks/" + button.ID
+	resolved := changeTask(t, s, path+"/status", map[string]any{"statusId": "done"})
+
+	s.Clock.Advance(time.Minute)
+	if got := changeTask(t, s, path+"/status", map[string]any{"statusId": "done"}); !reflect.DeepEqual(got, resolved) {
+		t.Fatalf("done again changed the task:\n got %+v\nwant %+v", got, resolved)
+	}
+	for name, c := range map[string]struct {
+		method, suffix string
+		body           any
+	}{
+		"edit":     {http.MethodPatch, "", map[string]any{"name": "Другая"}},
+		"priority": {http.MethodPatch, "/priority", map[string]any{"priority": "high"}},
+		"due date": {http.MethodPatch, "/due-date", map[string]any{"dueDate": "2026-10-30"}},
+		"assignee": {http.MethodPatch, "/assignee", map[string]any{"assigneeId": nil}},
+		"project":  {http.MethodPatch, "/project", map[string]any{"projectId": backend}},
+		"parent":   {http.MethodPatch, "/parent", map[string]any{"parentId": parent.ID}},
+		"labels":   {http.MethodPut, "/labels", map[string]any{"labelIds": []string{}}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			apitest.RequireError(t, s.Do(c.method, path+c.suffix, c.body), http.StatusConflict, "TASK_RESOLVED")
+		})
+	}
+	if got := getTask(t, s, button.ID); !reflect.DeepEqual(got, resolved) {
+		t.Fatalf("a rejected mutation changed the task:\n got %+v\nwant %+v", got, resolved)
+	}
+
+	s.Clock.Advance(time.Minute)
+	reopened := changeTask(t, s, path+"/status", map[string]any{"statusId": "open"})
+	if reopened.StatusID != "open" || reopened.UpdatedAt == resolved.UpdatedAt {
+		t.Fatalf("reopened: %+v", reopened)
+	}
+}
+
 // A task without priority is normal; a change writes priority_changed, the same value — nothing (ADR-0033).
 func TestTaskPriority(t *testing.T) {
 	s := apitest.New(t, contract.Load(t))
@@ -499,7 +543,7 @@ func TestTaskConcurrentChanges(t *testing.T) {
 	}
 
 	for i := range 20 {
-		name, status := fmt.Sprintf("Кнопка %d", i), []string{"in_progress", "done"}[i%2]
+		name, status := fmt.Sprintf("Кнопка %d", i), []string{"in_progress", "in_review"}[i%2]
 		parallel(
 			func() { s.Do(http.MethodPatch, path, map[string]any{"name": name}) },
 			func() { s.Do(http.MethodPatch, path+"/status", map[string]any{"statusId": status}) },

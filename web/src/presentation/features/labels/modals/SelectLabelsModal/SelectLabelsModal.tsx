@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import { useState } from "react";
 
 import type { LabelId } from "@/domain/types";
@@ -26,7 +27,11 @@ function SelectLabels({ projectId, labelIds, onClose, ...rest }: BaseModalProps<
   return (
     <BaseModal {...rest} onClose={() => onClose()} fullScreen title={tasksTexts.labels}>
       <div className={styles.content}>
-        <LabelOptions projectId={projectId} selectedIds={selected} onChange={setSelected} />
+        {projectId ? (
+          <LabelOptions projectId={projectId} selectedIds={selected} onChange={setSelected} />
+        ) : (
+          <p className={clsx("body-reg-2", styles.empty)}>{tasksTexts.chooseProjectForLabels}</p>
+        )}
         <DialogButtons onClose={() => onClose()} onApply={() => onClose(selected)} />
       </div>
     </BaseModal>

@@ -11,6 +11,7 @@ import (
 	"task-trail/internal/application/service/search"
 	"task-trail/internal/application/service/task"
 	"task-trail/internal/application/service/user"
+	"task-trail/internal/domain/service"
 	"task-trail/internal/pkg/contextmanager"
 
 	"github.com/gin-gonic/gin"
@@ -24,9 +25,11 @@ type Modules struct {
 	Project *project.ProjectModule
 	Task    *task.TaskModule
 	Board   *board.BoardModule
-	Label   *label.LabelModule
-	Search  *search.SearchModule
-	Admin   *admin.AdminModule
+	// BoardEvents — the bounded stream of open-board invalidation hints (ADR-0047).
+	BoardEvents service.BoardEventSubscriber
+	Label       *label.LabelModule
+	Search      *search.SearchModule
+	Admin       *admin.AdminModule
 	// Notification — the user's own notifications (ADR-0038).
 	Notification *notification.NotificationModule
 }
@@ -46,7 +49,7 @@ func NewRouter(
 	NewFileRouter(g, modules.File, optionalAuthMW, cm)
 	NewProjectRouter(g, modules.Project, authMW, cm)
 	NewTaskRouter(g, modules.Task, authMW, cm)
-	NewBoardRouter(g, modules.Board, authMW, cm)
+	NewBoardRouter(g, modules.Board, modules.BoardEvents, authMW, cm)
 	NewLabelRouter(g, modules.Label, authMW, cm)
 	NewSearchRouter(g, modules.Search, authMW, cm)
 	NewAdminRouter(g, modules.Admin, modules.Access, authMW, adminMW, cm)

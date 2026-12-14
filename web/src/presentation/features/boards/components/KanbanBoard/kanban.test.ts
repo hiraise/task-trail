@@ -1,8 +1,9 @@
 import type { Board } from "@/domain/models/Board";
 import type { Task } from "@/domain/models/Task";
+import type { TaskStatus } from "@/domain/models/TaskStatus";
 import type { User } from "@/domain/models/User";
 
-import { NO_ASSIGNEE, applyMoves, buildLanes, canDropInLane, isInCell, moveToCell } from "./kanban";
+import { NO_ASSIGNEE, applyMoves, buildLanes, canDropInLane, canDropTask, isInCell, moveToCell } from "./kanban";
 
 const anna: User = { id: "anna", email: "anna@example.com", username: "Анна" };
 const ivan: User = { id: "ivan", email: "ivan@example.com", username: "Иван" };
@@ -79,6 +80,43 @@ describe("canDropInLane", () => {
   it("refuses a non-member and a project whose members are not loaded yet", () => {
     expect(canDropInLane(task("t"), "ivan", members)).toBe(false);
     expect(canDropInLane(task("t", { projectId: "backend" }), "anna", members)).toBe(false);
+  });
+});
+
+describe("canDropTask", () => {
+  const statuses: TaskStatus[] = [
+    { id: "open", name: "Открыта", isDefault: true, isResolved: false },
+    { id: "done", name: "Готово", isDefault: false, isResolved: true },
+  ];
+  const members = new Map([["design", new Set(["anna", "ivan"])]]);
+
+  it("rejects an assignee-only change of a resolved task", () => {
+    const resolved = task("t", { statusId: "done", assigneeId: "anna" });
+
+    expect(canDropTask(resolved, { statusId: "done", laneKey: "ivan" }, statuses, members)).toBe(false);
+  });
+
+  it("allows reopening a resolved task with a lane change", () => {
+    const resolved = task("t", { statusId: "done", assigneeId: "anna" });
+
+    expect(canDropTask(resolved, { statusId: "open", laneKey: "ivan" }, statuses, members)).toBe(true);
+  });
+
+  it("rejects entering a resolved column with a lane change but allows the same lane", () => {
+    const active = task("t", { assigneeId: "anna" });
+
+    expect(canDropTask(active, { statusId: "done", laneKey: "ivan" }, statuses, members)).toBe(false);
+    expect(canDropTask(active, { statusId: "done", laneKey: "anna" }, statuses, members)).toBe(true);
+    expect(canDropTask(active, { statusId: "done" }, statuses, members)).toBe(true);
+  });
+
+  it("preserves ordinary lane changes and project membership", () => {
+    const active = task("t", { assigneeId: "anna" });
+    const resolved = task("t", { statusId: "done", assigneeId: "anna" });
+
+    expect(canDropTask(active, { statusId: "open", laneKey: "ivan" }, statuses, members)).toBe(true);
+    expect(canDropTask(active, { statusId: "open", laneKey: "ivan" }, statuses, new Map())).toBe(false);
+    expect(canDropTask(resolved, { statusId: "open", laneKey: "ivan" }, statuses, new Map())).toBe(false);
   });
 });
 

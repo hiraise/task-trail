@@ -9,7 +9,7 @@ the admin section.
 | ![Login on desktop](./docs/images/login-desktop.png) | ![Login on phone](./docs/images/login-mobile.png) |
 
 Stack — [ADR-0006](../docs/adr/0006-tech-stack.md), code structure rules —
-[ADR-0008](../docs/adr/0008-web-architecture.md), development process — [CLAUDE.md](../CLAUDE.md).
+[ADR-0008](../docs/adr/0008-web-architecture.md), development process — [AGENTS.md](../AGENTS.md).
 
 ## Running
 
@@ -38,6 +38,17 @@ service ([ADR-0042](../docs/adr/0042-release-images-and-compose.md)).
 | --- | --- | --- |
 | `VITE_API_URL` | `http://localhost:8080` | server API URL |
 | `VITE_ROOT_PATH` | empty | path the app is served under, e.g. `/tasktrail` |
+
+## Open-board updates
+
+An open board uses native `EventSource` on the same-origin `/api/v1/boards/{boardId}/events` endpoint with
+session cookies, never credentials in the URL. Opening the stream and each `changed` event invalidate the
+board queries; short bursts are coalesced, while `deleted` closes the stream and leaves the board.
+
+On a network interruption the client closes the old source, checks the current user so the ordinary Axios
+session refresh can run, checks board access and reconnects with bounded exponential backoff. Reopening
+refetches current state because events are not replayed. A removed member leaves the board on `404`; an
+unrecoverable `401` clears cached user data and returns to login without a logout request.
 
 ## `src/` structure
 

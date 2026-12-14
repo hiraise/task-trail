@@ -92,6 +92,34 @@ func (r *PGBoardRepository) ListViews(ctx context.Context, viewerID entity.UserI
 	return r.views(ctx, boardViews+` ORDER BY b.created_at DESC, b.id`, pgx.NamedArgs{"viewer": viewerID})
 }
 
+func (r *PGBoardRepository) ListIDsByProjects(ctx context.Context, projectIDs []entity.ProjectID) ([]entity.BoardID, error) {
+	if len(projectIDs) == 0 {
+		return nil, nil
+	}
+	rows, err := r.getDb(ctx).Query(ctx,
+		`SELECT DISTINCT board_id FROM board_projects WHERE project_id = ANY($1::uuid[]) ORDER BY board_id`, toStrings(projectIDs))
+	if err != nil {
+		return nil, r.handleError(err)
+	}
+	boardIDs, err := pgx.CollectRows(rows, pgx.RowTo[entity.BoardID])
+	if err != nil {
+		return nil, r.handleError(err)
+	}
+	return boardIDs, nil
+}
+
+func (r *PGBoardRepository) ListIDsByMember(ctx context.Context, userID entity.UserID) ([]entity.BoardID, error) {
+	rows, err := r.getDb(ctx).Query(ctx, `SELECT board_id FROM board_members WHERE user_id = $1 ORDER BY board_id`, userID)
+	if err != nil {
+		return nil, r.handleError(err)
+	}
+	boardIDs, err := pgx.CollectRows(rows, pgx.RowTo[entity.BoardID])
+	if err != nil {
+		return nil, r.handleError(err)
+	}
+	return boardIDs, nil
+}
+
 func (r *PGBoardRepository) Search(ctx context.Context, viewerID entity.UserID, pattern string, limit int) ([]*repository.BoardView, error) {
 	query := boardViews + ` WHERE b.name ILIKE @pattern ESCAPE '\' ORDER BY b.name, b.id LIMIT @limit`
 	return r.views(ctx, query, pgx.NamedArgs{"viewer": viewerID, "pattern": pattern, "limit": limit})

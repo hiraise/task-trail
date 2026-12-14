@@ -21,7 +21,7 @@ import styles from "./TaskSubtasks.module.css";
 
 interface TaskSubtasksProps {
   task: Task;
-  /** An archived task: rows stay links, nothing is added */
+  /** An archived or resolved task: rows stay links, nothing is added */
   readOnly: boolean;
   /** The card around the block: the page section or the modal section */
   className?: string;
@@ -110,7 +110,9 @@ function SubtaskRow({ subtask, status, assignee }: SubtaskRowProps) {
           {subtask.archivedAt ? <ArchiveTag /> : <TaskStatusBadge status={status} />}
           <span className={clsx("caption-reg", styles.secondary, styles.key)}>{subtask.key}</span>
         </span>
-        <span className={clsx("body-reg-2", styles.name)}>{subtask.name}</span>
+        <span className={clsx("body-reg-2", styles.name, status?.isResolved && styles.resolved)}>
+          {subtask.name}
+        </span>
       </span>
       <UserAvatar
         variant="small"

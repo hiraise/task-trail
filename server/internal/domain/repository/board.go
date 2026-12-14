@@ -37,6 +37,10 @@ type BoardRepository interface {
 	GetView(ctx context.Context, id entity.BoardID, viewerID entity.UserID) (*BoardView, error)
 	// ListViews — boards where viewerID is a member, newest first.
 	ListViews(ctx context.Context, viewerID entity.UserID) ([]*BoardView, error)
+	// ListIDsByProjects returns the distinct boards containing any of projectIDs.
+	ListIDsByProjects(ctx context.Context, projectIDs []entity.ProjectID) ([]entity.BoardID, error)
+	// ListIDsByMember returns the boards where userID is a member.
+	ListIDsByMember(ctx context.Context, userID entity.UserID) ([]entity.BoardID, error)
 	// Search — boards where viewerID is a member whose name matches the ILIKE pattern (ADR-0030),
 	// by name, at most limit.
 	Search(ctx context.Context, viewerID entity.UserID, pattern string, limit int) ([]*BoardView, error)

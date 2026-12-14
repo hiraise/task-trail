@@ -27,7 +27,7 @@
 /* Danger variant */
 .iconButton--danger {
   --icon-button-color: var(--background);
-  --icon-button-hover-color: #e81818;
+  --icon-button-hover-color: var(--icon-critical-hover);
 }
 
 .iconButton:disabled {

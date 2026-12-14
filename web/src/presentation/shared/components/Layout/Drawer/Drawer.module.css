@@ -1,10 +1,11 @@
 .drawer {
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
   justify-content: space-between;
   background-color: var(--bg-card);
   border-radius: 12px;
-  box-shadow: 0px 0px 24px 0px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--shade-01);
   overflow: "hidden";
 }
 
@@ -23,9 +24,19 @@
   border-bottom: 1px solid var(--border-secondary-2);
 }
 
-.logo {
-  display: flex;
-  overflow: hidden;
+.logoFull,
+.logoMark {
+  color: var(--text-primary);
+}
+
+.logoFull {
+  width: 210px;
+  height: 32px;
+}
+
+.logoMark {
+  width: 24px;
+  height: 24px;
 }
 
 .body {

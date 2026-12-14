@@ -3,6 +3,7 @@ import clsx from "clsx";
 import type { Task } from "@/domain/models/Task";
 import { getUserDisplayName, type User } from "@/domain/models/User";
 import { ArchiveTag, HighlightedText, TaskMeta, UserAvatar } from "@/presentation/shared";
+import { useTaskStatuses } from "@/presentation/shared/hooks";
 
 import styles from "./ProjectTask.module.css";
 
@@ -21,12 +22,15 @@ interface ProjectTaskProps {
 }
 
 export function ProjectTask({ taskKey, title, assignee, highlight, archived, task }: ProjectTaskProps) {
+  const { data: statuses } = useTaskStatuses();
+  const resolved = statuses?.find((status) => status.id === task?.statusId)?.isResolved;
+
   return (
     <div className={styles.container}>
       <span className={styles.text}>
         {archived && <ArchiveTag />}
         <span className={clsx("caption-reg", styles.key)}>{taskKey}</span>
-        <span className={clsx("body-reg", styles.title)}>
+        <span className={clsx("body-reg", styles.title, resolved && styles.resolved)}>
           <HighlightedText text={title} highlight={highlight} />
         </span>
         {task && <TaskMeta task={task} />}

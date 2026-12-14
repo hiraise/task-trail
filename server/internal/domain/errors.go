@@ -28,6 +28,8 @@ const (
 	ProjectKeyTaken ErrorCode = "PROJECT_KEY_TAKEN"
 	// The task is archived: only restoring and deleting are allowed (ADR-0027)
 	TaskArchived ErrorCode = "TASK_ARCHIVED"
+	// The task is resolved: content changes wait until it is reopened (ADR-0044)
+	TaskResolved ErrorCode = "TASK_RESOLVED"
 	// A subtask is a task of the same project without subtasks, its parent is not a subtask (ADR-0036)
 	TaskParentInvalid ErrorCode = "TASK_PARENT_INVALID"
 	// The project is archived: it, its members and tasks do not change (ADR-0027)
@@ -174,6 +176,10 @@ func ErrProjectKeyTaken(sourceErr error, data ...any) *DomainError {
 
 func ErrTaskArchived(data ...any) *DomainError {
 	return NewErr(sourceCodeOffset, TaskArchived, nil, data...)
+}
+
+func ErrTaskResolved(data ...any) *DomainError {
+	return NewErr(sourceCodeOffset, TaskResolved, nil, data...)
 }
 
 func ErrProjectArchived(data ...any) *DomainError {

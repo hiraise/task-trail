@@ -27,24 +27,34 @@ const (
 var now = time.Date(2026, 10, 23, 12, 0, 0, 0, time.UTC)
 
 type deps struct {
-	tx       *mocks.MockTxManager
-	projects *mocks.MockProjectRepository
-	members  *mocks.MockProjectMemberRepository
-	labels   *mocks.MockLabelRepository
+	tx           *mocks.MockTxManager
+	boardChanges *mocks.MockBoardChangePublisher
+	projects     *mocks.MockProjectRepository
+	members      *mocks.MockProjectMemberRepository
+	labels       *mocks.MockLabelRepository
 }
 
 func newModule(t *testing.T) (*label.LabelModule, *deps) {
+	return newModuleWithChanges(t, func(changes *mocks.MockBoardChangePublisher) {
+		changes.EXPECT().ProjectsChanged(txtest.OutsideTx, gomock.Any()).AnyTimes()
+	})
+}
+
+func newModuleWithChanges(t *testing.T, configure func(*mocks.MockBoardChangePublisher)) (*label.LabelModule, *deps) {
 	ctrl := gomock.NewController(t)
 	d := &deps{
-		tx:       mocks.NewMockTxManager(ctrl),
-		projects: mocks.NewMockProjectRepository(ctrl),
-		members:  mocks.NewMockProjectMemberRepository(ctrl),
-		labels:   mocks.NewMockLabelRepository(ctrl),
+		tx:           mocks.NewMockTxManager(ctrl),
+		boardChanges: mocks.NewMockBoardChangePublisher(ctrl),
+		projects:     mocks.NewMockProjectRepository(ctrl),
+		members:      mocks.NewMockProjectMemberRepository(ctrl),
+		labels:       mocks.NewMockLabelRepository(ctrl),
 	}
+	configure(d.boardChanges)
 	clk := clock.New(now)
 	return label.New(label.Deps{
 		TxManager:    d.tx,
 		Clock:        clk,
+		BoardChanges: d.boardChanges,
 		ProjectRepo:  d.projects,
 		MemberRepo:   d.members,
 		LabelRepo:    d.labels,

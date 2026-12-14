@@ -22,6 +22,7 @@ type UploadAvatarService struct {
 	fileRepository repository.FileRepository
 	fileFactory    *factory.FileFactory
 	storage        service.FileStorage
+	boardChanges   service.BoardChangePublisher
 }
 
 func (s *UploadAvatarService) Execute(ctx context.Context, userID string, upload dto.Upload) (*entity.UserAccount, error) {
@@ -63,5 +64,6 @@ func (s *UploadAvatarService) Execute(ctx context.Context, userID string, upload
 		_ = s.storage.Delete(ctx, file.ID)
 		return nil, err
 	}
+	s.boardChanges.MemberProfileChanged(ctx, user.ID)
 	return user, nil
 }

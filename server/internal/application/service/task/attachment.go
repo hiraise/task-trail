@@ -68,7 +68,14 @@ func (s *UploadAttachmentService) Execute(ctx context.Context, userID, taskID st
 		return nil, err
 	}
 	// A non-member gets ENTITY_NOT_FOUND before anything is written to disk
-	if _, err := s.feed.task(ctx, userID, taskID); err != nil {
+	task, err := s.feed.task(ctx, userID, taskID)
+	if err != nil {
+		return nil, err
+	}
+	if err := task.RequireActive(); err != nil {
+		return nil, err
+	}
+	if err := task.RequireUnresolved(); err != nil {
 		return nil, err
 	}
 	// The type comes from the content, not from the request header (ADR-0013)
@@ -78,7 +85,7 @@ func (s *UploadAttachmentService) Execute(ctx context.Context, userID, taskID st
 		return nil, err
 	}
 	var attachment *entity.Attachment
-	err := s.editor.commentChange(ctx, userID, taskID, func(ctx context.Context, task *entity.Task, _ *entity.ProjectMember) error {
+	err = s.editor.commentChange(ctx, userID, taskID, false, func(ctx context.Context, task *entity.Task, _ *entity.ProjectMember) error {
 		if err := s.files.Create(ctx, file); err != nil {
 			return err
 		}
@@ -106,7 +113,7 @@ type DeleteAttachmentService struct {
 }
 
 func (s *DeleteAttachmentService) Execute(ctx context.Context, userID, taskID, fileID string) error {
-	return s.editor.commentChange(ctx, userID, taskID, func(ctx context.Context, task *entity.Task, member *entity.ProjectMember) error {
+	return s.editor.commentChange(ctx, userID, taskID, false, func(ctx context.Context, task *entity.Task, member *entity.ProjectMember) error {
 		a, err := s.attachments.Get(ctx, task.ID, entity.FileID(fileID))
 		if err != nil {
 			return err

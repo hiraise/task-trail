@@ -98,6 +98,9 @@ func (s *CreateTaskService) Execute(ctx context.Context, userID string, data dto
 		if err := e.tasks.Create(ctx, task); err != nil {
 			return err
 		}
+		if err := e.setLabels(ctx, task, data.LabelIDs, task.CreatedAt); err != nil {
+			return err
+		}
 		if err := e.record(ctx, e.newEvent.New(task.ID, author.UserID, entity.EventCreated, task.CreatedAt)); err != nil {
 			return err
 		}
@@ -106,6 +109,7 @@ func (s *CreateTaskService) Execute(ctx context.Context, userID string, data dto
 	if err := e.txManager.DoWithTx(ctx, f); err != nil {
 		return nil, err
 	}
+	e.boardChanges.ProjectsChanged(ctx, task.ProjectID)
 	return task, nil
 }
 
@@ -117,7 +121,7 @@ type UpdateTaskService struct {
 
 func (s *UpdateTaskService) Execute(ctx context.Context, userID, taskID string, changes dto.TaskChanges) (*entity.Task, error) {
 	e := s.editor
-	return e.edit(ctx, userID, taskID, nil, func(_ context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
+	return e.edit(ctx, userID, taskID, nil, false, func(_ context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
 		name, description := task.Name, task.Description
 		if changes.Name != nil {
 			task.Rename(*changes.Name, now)
@@ -138,12 +142,15 @@ type ChangeStatusService struct {
 
 func (s *ChangeStatusService) Execute(ctx context.Context, userID, taskID string, status entity.TaskStatus) (*entity.Task, error) {
 	e := s.editor
-	return e.edit(ctx, userID, taskID, nil, func(ctx context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
+	return e.edit(ctx, userID, taskID, nil, true, func(ctx context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
 		from := task.Status
-		task.ChangeStatus(status, now)
 		if from == status {
 			return nil, nil
 		}
+		if from.IsResolved() && status.IsResolved() {
+			return nil, task.RequireUnresolved()
+		}
+		task.ChangeStatus(status, now)
 		actor := entity.UserID(userID)
 		notifications := e.notifyEach(task, entity.TaskRecipients(task, actor), actor, entity.NotifyStatusChanged, now,
 			func(n *entity.Notification) { n.FromStatus, n.ToStatus = &from, &status })
@@ -161,7 +168,7 @@ type ChangePriorityService struct {
 
 func (s *ChangePriorityService) Execute(ctx context.Context, userID, taskID string, priority entity.TaskPriority) (*entity.Task, error) {
 	e := s.editor
-	return e.edit(ctx, userID, taskID, nil, func(_ context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
+	return e.edit(ctx, userID, taskID, nil, false, func(_ context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
 		from := task.Priority
 		if from == priority {
 			return nil, nil
@@ -178,7 +185,7 @@ type ChangeDueDateService struct {
 
 func (s *ChangeDueDateService) Execute(ctx context.Context, userID, taskID string, date *time.Time) (*entity.Task, error) {
 	e := s.editor
-	return e.edit(ctx, userID, taskID, nil, func(_ context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
+	return e.edit(ctx, userID, taskID, nil, false, func(_ context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
 		from := task.DueDate
 		if entity.SameDueDate(from, date) {
 			return nil, nil
@@ -195,7 +202,7 @@ type ChangeAssigneeService struct {
 
 func (s *ChangeAssigneeService) Execute(ctx context.Context, userID, taskID string, assigneeID *string) (*entity.Task, error) {
 	e := s.editor
-	return e.edit(ctx, userID, taskID, nil, func(ctx context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
+	return e.edit(ctx, userID, taskID, nil, false, func(ctx context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
 		assignee, err := e.assignee(ctx, task.ProjectID, assigneeID)
 		if err != nil {
 			return nil, err
@@ -226,7 +233,7 @@ type MoveTaskService struct {
 func (s *MoveTaskService) Execute(ctx context.Context, userID, taskID, projectID string) (*entity.Task, error) {
 	e := s.editor
 	target := entity.ProjectID(projectID)
-	return e.edit(ctx, userID, taskID, []entity.ProjectID{target}, func(ctx context.Context, task *entity.Task, projects map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
+	return e.edit(ctx, userID, taskID, []entity.ProjectID{target}, false, func(ctx context.Context, task *entity.Task, projects map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
 		if task.ProjectID == target {
 			return nil, nil
 		}
@@ -282,6 +289,30 @@ func (s *MoveTaskService) Execute(ctx context.Context, userID, taskID, projectID
 	})
 }
 
+func (e *editor) setLabels(ctx context.Context, task *entity.Task, ids []string, now time.Time) error {
+	labelIDs := make([]entity.LabelID, len(ids))
+	for i, id := range ids {
+		labelIDs[i] = entity.LabelID(id)
+	}
+	labels, err := e.labels.ListByIDs(ctx, task.ProjectID, labelIDs)
+	if err != nil {
+		return err
+	}
+	// The request rejects repeated IDs, so a missing label makes the lengths differ
+	if len(labels) != len(labelIDs) {
+		return domain.ErrLabelUnavailable("taskID", task.ID, "labelIDs", ids)
+	}
+	if err := e.labels.ReplaceForTask(ctx, task.ID, labelIDs); err != nil {
+		return err
+	}
+	set := make([]entity.Label, len(labels))
+	for i, l := range labels {
+		set[i] = *l
+	}
+	task.SetLabels(set, now)
+	return nil
+}
+
 // SetLabelsService replaces the task's labels with labels of its project (ADR-0035); no history event.
 type SetLabelsService struct {
 	editor *editor
@@ -289,28 +320,8 @@ type SetLabelsService struct {
 
 func (s *SetLabelsService) Execute(ctx context.Context, userID, taskID string, ids []string) (*entity.Task, error) {
 	e := s.editor
-	return e.edit(ctx, userID, taskID, nil, func(ctx context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
-		labelIDs := make([]entity.LabelID, len(ids))
-		for i, id := range ids {
-			labelIDs[i] = entity.LabelID(id)
-		}
-		labels, err := e.labels.ListByIDs(ctx, task.ProjectID, labelIDs)
-		if err != nil {
-			return nil, err
-		}
-		// The request rejects repeated IDs, so a missing label makes the lengths differ
-		if len(labels) != len(labelIDs) {
-			return nil, domain.ErrLabelUnavailable("taskID", task.ID, "labelIDs", ids)
-		}
-		if err := e.labels.ReplaceForTask(ctx, task.ID, labelIDs); err != nil {
-			return nil, err
-		}
-		set := make([]entity.Label, len(labels))
-		for i, l := range labels {
-			set[i] = *l
-		}
-		task.SetLabels(set, now)
-		return nil, nil
+	return e.edit(ctx, userID, taskID, nil, false, func(ctx context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
+		return nil, e.setLabels(ctx, task, ids, now)
 	})
 }
 
@@ -355,6 +366,7 @@ func (s *SetTaskArchivedService) Execute(ctx context.Context, userID, taskID str
 	if err := e.txManager.DoWithTx(ctx, f); err != nil {
 		return nil, err
 	}
+	e.boardChanges.ProjectsChanged(ctx, task.ProjectID)
 	return task, nil
 }
 
@@ -366,11 +378,13 @@ type DeleteTaskService struct {
 
 func (s *DeleteTaskService) Execute(ctx context.Context, userID, taskID string) error {
 	e := s.editor
-	return e.txManager.DoWithTx(ctx, func(ctx context.Context) error {
+	var projectID entity.ProjectID
+	if err := e.txManager.DoWithTx(ctx, func(ctx context.Context) error {
 		task, _, projects, err := e.lock(ctx, taskID, userID)
 		if err != nil {
 			return err
 		}
+		projectID = task.ProjectID
 		if err := projects[task.ProjectID].RequireActive(); err != nil {
 			return err
 		}
@@ -383,7 +397,11 @@ func (s *DeleteTaskService) Execute(ctx context.Context, userID, taskID string) 
 			return err
 		}
 		return e.tasks.SoftDelete(ctx, task.ID, now)
-	})
+	}); err != nil {
+		return err
+	}
+	e.boardChanges.ProjectsChanged(ctx, projectID)
+	return nil
 }
 
 // equal compares optional values: both nil or both set and equal.

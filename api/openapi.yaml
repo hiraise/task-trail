@@ -889,12 +889,12 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
-          description: "`PROJECT_ARCHIVED` — the project is archived; `TASK_ARCHIVED` — the parent is archived"
+          description: "`PROJECT_ARCHIVED` — the project is archived; `TASK_ARCHIVED` — the parent is archived; `TASK_RESOLVED` — the parent is resolved"
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
         "422":
-          description: "`ASSIGNEE_NOT_MEMBER`, `TASK_PARENT_INVALID` or `VALIDATION_FAILED`"
+          description: "`ASSIGNEE_NOT_MEMBER`, `TASK_PARENT_INVALID`, `LABEL_UNAVAILABLE` — a label is unknown or of another project, or `VALIDATION_FAILED`"
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
@@ -935,7 +935,7 @@ paths:
               schema: { $ref: "#/components/schemas/Task" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/TaskReadOnly" }
+        "409": { $ref: "#/components/responses/TaskMutationReadOnly" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
     delete:
       tags: [tasks]
@@ -972,7 +972,7 @@ paths:
               schema: { $ref: "#/components/schemas/Task" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/TaskReadOnly" }
+        "409": { $ref: "#/components/responses/TaskMutationReadOnly" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
 
   /v1/tasks/{taskId}/priority:
@@ -999,7 +999,7 @@ paths:
               schema: { $ref: "#/components/schemas/Task" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/TaskReadOnly" }
+        "409": { $ref: "#/components/responses/TaskMutationReadOnly" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
 
   /v1/tasks/{taskId}/due-date:
@@ -1027,7 +1027,7 @@ paths:
               schema: { $ref: "#/components/schemas/Task" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/TaskReadOnly" }
+        "409": { $ref: "#/components/responses/TaskMutationReadOnly" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
 
   /v1/tasks/{taskId}/assignee:
@@ -1054,7 +1054,7 @@ paths:
               schema: { $ref: "#/components/schemas/Task" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/TaskReadOnly" }
+        "409": { $ref: "#/components/responses/TaskMutationReadOnly" }
         "422": { $ref: "#/components/responses/AssigneeInvalid" }
 
   /v1/tasks/{taskId}/parent:
@@ -1083,11 +1083,7 @@ paths:
               schema: { $ref: "#/components/schemas/Task" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409":
-          description: "`TASK_ARCHIVED` — the task or the parent is archived; `PROJECT_ARCHIVED` — the project is archived (ADR-0027)"
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/ApiError" }
+        "409": { $ref: "#/components/responses/TaskMutationReadOnly" }
         "422":
           description: "`TASK_PARENT_INVALID` — the parent breaks the rules of ADR-0036 or is not found; `VALIDATION_FAILED`"
           content:
@@ -1141,7 +1137,7 @@ paths:
               schema: { $ref: "#/components/schemas/Task" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/TaskReadOnly" }
+        "409": { $ref: "#/components/responses/TaskMutationReadOnly" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
 
   /v1/tasks/{taskId}/labels:
@@ -1168,7 +1164,7 @@ paths:
               schema: { $ref: "#/components/schemas/Task" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/TaskReadOnly" }
+        "409": { $ref: "#/components/responses/TaskMutationReadOnly" }
         "422":
           description: "`LABEL_UNAVAILABLE` — a label is unknown or of another project; `VALIDATION_FAILED`"
           content:
@@ -1353,7 +1349,7 @@ paths:
               schema: { $ref: "#/components/schemas/Attachment" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/TaskReadOnly" }
+        "409": { $ref: "#/components/responses/TaskMutationReadOnly" }
         "422":
           description: "`FILE_TOO_LARGE` or `VALIDATION_FAILED`"
           content:
@@ -1382,7 +1378,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/TaskReadOnly" }
+        "409": { $ref: "#/components/responses/TaskMutationReadOnly" }
 
   /v1/boards:
     get:
@@ -1472,6 +1468,31 @@ paths:
           description: Board deleted
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/boards/{boardId}/events:
+    parameters:
+      - $ref: "#/components/parameters/BoardId"
+    get:
+      tags: [boards]
+      operationId: streamBoardEvents
+      summary: Board invalidation events
+      description: |
+        Any board member; a non-member — `404`, as when reading the board. The response is an SSE stream.
+        Named `changed` events ask the client to refetch board data; `deleted` carries the same data and
+        closes the stream. Each event's `data` is a compact `BoardEvent` JSON object and contains no task
+        or user payload. The initial `retry: 3000` sets reconnection to three seconds. A `: keep-alive`
+        comment is sent every 20 seconds. The server closes the stream after 10 minutes so the client
+        reconnects and refreshes its session when needed. There is no replay: events have no IDs and
+        `Last-Event-ID` is not used; reconnecting refetches the current board (ADR-0047).
+      responses:
+        "500": { $ref: "#/components/responses/Internal" }
+        "200":
+          description: Board event stream
+          content:
+            text/event-stream:
+              schema: { type: string }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
         "404": { $ref: "#/components/responses/NotFound" }
 
   /v1/boards/{boardId}/projects:
@@ -1989,6 +2010,11 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/ApiError" }
+    TaskMutationReadOnly:
+      description: "`TASK_ARCHIVED` — the task or parent is archived; `TASK_RESOLVED` — the task or parent is resolved; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027, ADR-0044)"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiError" }
     CommentReadOnly:
       description: "`COMMENT_EDIT_EXPIRED` — 24 hours have passed since the comment was written; `TASK_ARCHIVED` — the task is archived; `PROJECT_ARCHIVED` — its project is archived"
       content:
@@ -2056,6 +2082,7 @@ components:
         - LAST_ADMIN
         - PROJECT_KEY_TAKEN
         - TASK_ARCHIVED
+        - TASK_RESOLVED
         - PROJECT_ARCHIVED
         - TASK_PARENT_INVALID
         - COMMENT_EDIT_EXPIRED
@@ -2434,6 +2461,12 @@ components:
           type: [string, "null"]
           format: uuid
           description: The parent in the same project (ADR-0036); absent or `null` — not a subtask.
+        labelIds:
+          type: [array, "null"]
+          maxItems: 10
+          uniqueItems: true
+          items: { $ref: "#/components/schemas/Uuid" }
+          description: Labels of the new task's project (ADR-0045); absent, empty or `null` — no labels.
     UpdateTaskRequest:
       type: object
       minProperties: 1
@@ -2707,6 +2740,13 @@ components:
           type: integer
           minimum: 0
           description: The tasks `listBoardTasks` returns to the current user
+    BoardEvent:
+      type: object
+      required: [boardId]
+      additionalProperties: false
+      description: The JSON `data` of named board `changed` and `deleted` SSE events (ADR-0047)
+      properties:
+        boardId: { $ref: "#/components/schemas/Uuid" }
     SearchResult:
       type: object
       required: [projects, boards, tasks]

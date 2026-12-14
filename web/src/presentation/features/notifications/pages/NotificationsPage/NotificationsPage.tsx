@@ -8,7 +8,12 @@ import { useTaskStatuses } from "@/presentation/shared/hooks";
 import { notificationsTexts } from "@/shared/locales/notifications";
 
 import { NotificationItem } from "../../components";
-import { useNotifications, useReadAllNotifications, useSetNotificationRead } from "../../hooks";
+import {
+  useNotifications,
+  useReadAllNotifications,
+  useSetNotificationRead,
+  useUnreadNotifications,
+} from "../../hooks";
 
 import styles from "./NotificationsPage.module.css";
 
@@ -21,6 +26,7 @@ const PLACEHOLDER_ROWS = 6;
  */
 export function NotificationsPage() {
   const { data: notifications, isPending, isError } = useNotifications();
+  const { data: unreadCount } = useUnreadNotifications();
   const { data: statuses } = useTaskStatuses();
   const { mutate: setRead } = useSetNotificationRead();
   const { mutate: readAll, isPending: readingAll } = useReadAllNotifications();
@@ -36,7 +42,8 @@ export function NotificationsPage() {
     [setRead],
   );
 
-  const hasUnread = !!notifications?.some((n) => !n.readAt);
+  const hasUnread =
+    unreadCount === undefined ? !!notifications?.some((n) => !n.readAt) : unreadCount > 0;
   const readAllButton = (
     <SubmitButton
       variant="text"

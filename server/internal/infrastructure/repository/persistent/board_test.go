@@ -108,3 +108,64 @@ func TestBoardRepository(t *testing.T) {
 		t.Fatalf("after deleting: %d rows left, %v", rest, err)
 	}
 }
+
+func TestBoardRepositoryAffectedBoardIDs(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	clk := clock.New(now)
+	repo := persistent.NewBoardRepo(pool, factory.NewUserFactory(id.New(), clk))
+	f := factory.NewBoardFactory(id.New(), clk)
+	anna := createUser(t, pool, "anna@example.com", "Анна")
+	ivan := createUser(t, pool, "ivan@example.com", "Иван")
+	web, api, mobile := createProject(t, pool, "Веб"), createProject(t, pool, "API"), createProject(t, pool, "Мобильный")
+	first := f.New("Первая", anna.ID)
+	second := f.New("Вторая", anna.ID)
+	third := f.New("Третья", anna.ID)
+	for _, item := range []struct {
+		board    *entity.Board
+		projects []entity.ProjectID
+	}{
+		{first, []entity.ProjectID{web, api}},
+		{second, []entity.ProjectID{api}},
+		{third, []entity.ProjectID{mobile}},
+	} {
+		if err := repo.Create(ctx, item.board, item.projects); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := repo.AddMembers(ctx, second.ID, []entity.UserID{ivan.ID}, now); err != nil {
+		t.Fatal(err)
+	}
+
+	emptyCtx, cancel := context.WithCancel(ctx)
+	cancel()
+	if ids, err := repo.ListIDsByProjects(emptyCtx, nil); err != nil || len(ids) != 0 {
+		t.Fatalf("empty projects: %v, %v", ids, err)
+	}
+	ids, err := repo.ListIDsByProjects(ctx, []entity.ProjectID{api, web, api})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []entity.BoardID{first.ID, second.ID}
+	slices.Sort(want)
+	if !slices.Equal(ids, want) {
+		t.Fatalf("shared project boards: %v, want %v", ids, want)
+	}
+	ids, err = repo.ListIDsByProjects(ctx, []entity.ProjectID{web, api, mobile})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want = []entity.BoardID{first.ID, second.ID, third.ID}
+	slices.Sort(want)
+	if !slices.Equal(ids, want) {
+		t.Fatalf("all project boards: %v, want %v", ids, want)
+	}
+	ids, err = repo.ListIDsByMember(ctx, anna.ID)
+	if err != nil || !slices.Equal(ids, want) {
+		t.Fatalf("owner boards: %v, want %v, error %v", ids, want, err)
+	}
+	ids, err = repo.ListIDsByMember(ctx, ivan.ID)
+	if err != nil || !slices.Equal(ids, []entity.BoardID{second.ID}) {
+		t.Fatalf("member boards: %v, error %v", ids, err)
+	}
+}

@@ -1,28 +1,52 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ProjectMember } from "@/domain/models/ProjectMember";
+import type { CurrentUser } from "@/domain/models/User";
+import { QUERY_KEYS } from "@/shared/constants/queryKeys";
 
 import { CommentInput } from "./CommentInput";
 
-vi.mock("@/presentation/shared/hooks", () => ({
-  useGetCurrentUser: () => ({ data: { id: "me", email: "me@example.com", username: "Я" } }),
-}));
-
+const ME = "33333333-3333-3333-3333-333333333333";
 const ANNA = "11111111-1111-1111-1111-111111111111";
 const NASTYA = "22222222-2222-2222-2222-222222222222";
+const currentUser: CurrentUser = {
+  id: ME,
+  email: "me@example.com",
+  username: "Анна Текущая",
+  isAdmin: false,
+  emailNotifications: true,
+};
 const members: ProjectMember[] = [
+  { id: ME, username: currentUser.username, email: currentUser.email, role: "member" },
   { id: ANNA, username: "Анна Петрова", email: "anna@example.com", role: "member" },
   { id: NASTYA, username: "Анастасия Кравец", email: "kravets@example.com", role: "member" },
 ];
+
+function renderInput(props: ComponentProps<typeof CommentInput>) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+
+  queryClient.setQueryData(QUERY_KEYS.auth.session, { isAuthenticated: true });
+  queryClient.setQueryData(QUERY_KEYS.user.current, currentUser);
+
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <CommentInput {...props} />
+    </QueryClientProvider>,
+  );
+}
 
 describe("CommentInput mentions", () => {
   it("picks a member with the keyboard and sends the token", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn().mockResolvedValue(undefined);
 
-    render(<CommentInput members={members} submitText="Отправить" onSubmit={onSubmit} />);
+    renderInput({ members, submitText: "Отправить", onSubmit });
     const field = screen.getByRole("combobox");
 
     await user.type(field, "Посмотри, @Ан");
@@ -42,11 +66,49 @@ describe("CommentInput mentions", () => {
     );
   });
 
+  it("does not suggest the current user in a new comment", async () => {
+    const user = userEvent.setup();
+
+    renderInput({ members, submitText: "Отправить", onSubmit: vi.fn() });
+    const field = screen.getByRole("combobox");
+
+    await user.type(field, "@Анна");
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    expect(screen.getByRole("option", { name: /Анна Петрова/ })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Анна Текущая/ })).not.toBeInTheDocument();
+
+    await user.clear(field);
+    await user.type(field, "@Текущая");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("does not suggest the current user while editing a comment", async () => {
+    const user = userEvent.setup();
+
+    renderInput({
+      initialValue: `@[Анна Петрова](${ANNA}), привет`,
+      members,
+      submitText: "Изменить",
+      onSubmit: vi.fn(),
+      onCancel: vi.fn(),
+    });
+    const field = screen.getByRole("combobox");
+
+    await user.clear(field);
+    await user.type(field, "@Анна");
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    expect(screen.getByRole("option", { name: /Анна Петрова/ })).toBeInTheDocument();
+
+    await user.clear(field);
+    await user.type(field, "@Текущая");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
   it("Escape closes the list without reaching window", async () => {
     const user = userEvent.setup();
     const onWindowEscape = vi.fn();
 
-    render(<CommentInput members={members} submitText="Отправить" onSubmit={vi.fn()} />);
+    renderInput({ members, submitText: "Отправить", onSubmit: vi.fn() });
 
     await user.type(screen.getByRole("combobox"), "@А");
     window.addEventListener("keydown", onWindowEscape);
@@ -60,15 +122,13 @@ describe("CommentInput mentions", () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn().mockResolvedValue(undefined);
 
-    render(
-      <CommentInput
-        initialValue={`@[Анна Петрова](${ANNA}), привет`}
-        members={members}
-        submitText="Изменить"
-        onSubmit={onSubmit}
-        onCancel={vi.fn()}
-      />,
-    );
+    renderInput({
+      initialValue: `@[Анна Петрова](${ANNA}), привет`,
+      members,
+      submitText: "Изменить",
+      onSubmit,
+      onCancel: vi.fn(),
+    });
     const field = screen.getByRole("combobox");
 
     expect(field).toHaveValue("@Анна Петрова, привет");

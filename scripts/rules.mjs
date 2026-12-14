@@ -133,7 +133,7 @@ function checkAdrNumbers() {
 }
 
 // Relative links in Markdown lead to repository files and folders with exact case
-// (CLAUDE.md, "Where things are"): CI on Linux is case-sensitive, macOS is not.
+// (AGENTS.md, "Where things are"): CI on Linux is case-sensitive, macOS is not.
 function checkLinks() {
   const withoutCode = (text) =>
     text.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, "").replace(/`[^`\n]*`/g, "");
@@ -202,7 +202,7 @@ function checkDeviceSplit() {
 
 // Colors, shadows and fonts come from variables in web/src/styles/ (ADR-0008). Declarations with a literal color
 // in CSS outside web/src/styles/ do not grow in number: removed one — lower the limit. A font is only a variable.
-const STYLE_LITERAL_LIMIT = 9;
+const STYLE_LITERAL_LIMIT = 0;
 
 function checkStyleTokens() {
   const colorRe =

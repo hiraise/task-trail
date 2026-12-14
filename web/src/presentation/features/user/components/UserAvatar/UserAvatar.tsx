@@ -48,6 +48,6 @@ function AvatarImage({ avatarUrl }: { avatarUrl?: string }) {
   return avatarUrl ? (
     <img className={styles.userAvatar} src={avatarUrl} alt="Аватарка" />
   ) : (
-    <Icon as={ICONS.profileLarge} size="40px" />
+    <Icon as={ICONS.profileLarge} size="40px" color="var(--icon-grey)" />
   );
 }

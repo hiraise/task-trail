@@ -1,5 +1,6 @@
 import type { Board } from "@/domain/models/Board";
 import type { Task } from "@/domain/models/Task";
+import type { TaskStatus } from "@/domain/models/TaskStatus";
 import type { User } from "@/domain/models/User";
 import type { ProjectId, TaskStatusId, UserId } from "@/domain/types";
 
@@ -63,6 +64,25 @@ export function canDropInLane(
   if (laneKey === undefined || laneKey === NO_ASSIGNEE || laneKey === task.assigneeId) return true;
 
   return membersByProject.get(task.projectId)?.has(laneKey) ?? false;
+}
+
+/**
+ * The whole drop is valid before either mutation starts. An assignee change needs an editable task,
+ * so it is allowed only into a non-resolved target; entering one without a lane change stays valid.
+ */
+export function canDropTask(
+  task: Task,
+  cell: Cell,
+  statuses: TaskStatus[],
+  membersByProject: ReadonlyMap<ProjectId, ReadonlySet<UserId>>,
+): boolean {
+  if (!canDropInLane(task, cell.laneKey, membersByProject)) return false;
+
+  const moved = moveToCell(task, cell);
+
+  if (moved.assigneeId === task.assigneeId) return true;
+
+  return !statuses.find((status) => status.id === cell.statusId)?.isResolved;
 }
 
 /**

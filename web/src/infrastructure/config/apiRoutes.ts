@@ -64,6 +64,7 @@ export const API_ROUTES = {
   // BOARDS API (ADR-0029)
   BOARDS: BOARDS,
   BOARD_BY_ID: (id: BoardId) => `${BOARDS}/${id}`,
+  BOARD_EVENTS: (id: BoardId) => `${BOARDS}/${id}/events`,
   BOARD_PROJECTS: (id: BoardId) => `${BOARDS}/${id}/projects`,
   BOARD_MEMBERS: (id: BoardId) => `${BOARDS}/${id}/members`,
   BOARD_MEMBER: (boardId: BoardId, userId: UserId) => `${BOARDS}/${boardId}/members/${userId}`,

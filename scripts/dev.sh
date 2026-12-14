@@ -347,7 +347,7 @@ pr_base() {
 	exit 1
 }
 
-# Removes worktrees of branches whose PR is merged (CLAUDE.md, "Branches and PRs"): the sources stay in git history.
+# Removes worktrees of branches whose PR is merged (AGENTS.md, "Branches and PRs"): the sources stay in git history.
 # A branch is merged if its last commit is the last commit of a merged PR; this also detects a merge
 # without a merge commit. Leaves alone the main folder, the current worktree and folders with uncommitted
 # changes. Use ${var} before non-ASCII text: otherwise bash 3.2 in the C locale takes its bytes into the variable name.

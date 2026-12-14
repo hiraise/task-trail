@@ -31,28 +31,38 @@ const (
 var now = time.Date(2026, 10, 21, 12, 0, 0, 0, time.UTC)
 
 type deps struct {
-	tx      *mocks.MockTxManager
-	users   *mocks.MockUserRepository
-	files   *mocks.MockFileRepository
-	storage *mocks.MockFileStorage
+	tx           *mocks.MockTxManager
+	boardChanges *mocks.MockBoardChangePublisher
+	users        *mocks.MockUserRepository
+	files        *mocks.MockFileRepository
+	storage      *mocks.MockFileStorage
 }
 
 func newModule(t *testing.T) (*user.UserModule, *deps) {
+	return newModuleWithChanges(t, func(changes *mocks.MockBoardChangePublisher) {
+		changes.EXPECT().MemberProfileChanged(txtest.OutsideTx, gomock.Any()).AnyTimes()
+	})
+}
+
+func newModuleWithChanges(t *testing.T, configure func(*mocks.MockBoardChangePublisher)) (*user.UserModule, *deps) {
 	ctrl := gomock.NewController(t)
 	d := &deps{
-		tx:      mocks.NewMockTxManager(ctrl),
-		users:   mocks.NewMockUserRepository(ctrl),
-		files:   mocks.NewMockFileRepository(ctrl),
-		storage: mocks.NewMockFileStorage(ctrl),
+		tx:           mocks.NewMockTxManager(ctrl),
+		boardChanges: mocks.NewMockBoardChangePublisher(ctrl),
+		users:        mocks.NewMockUserRepository(ctrl),
+		files:        mocks.NewMockFileRepository(ctrl),
+		storage:      mocks.NewMockFileStorage(ctrl),
 	}
+	configure(d.boardChanges)
 	clk := clock.New(now)
 	return user.New(user.Deps{
-		TxManager:   d.tx,
-		Clock:       clk,
-		UserRepo:    d.users,
-		FileRepo:    d.files,
-		FileFactory: factory.NewFileFactory(id.New(), clk),
-		FileStorage: d.storage,
+		TxManager:    d.tx,
+		Clock:        clk,
+		BoardChanges: d.boardChanges,
+		UserRepo:     d.users,
+		FileRepo:     d.files,
+		FileFactory:  factory.NewFileFactory(id.New(), clk),
+		FileStorage:  d.storage,
 	}), d
 }
 

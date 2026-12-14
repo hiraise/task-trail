@@ -44,6 +44,7 @@ export function TopBarBackMobile({
       <IconButton
         icon={ICONS.leftArrowWithPadding}
         size="24px"
+        style={{ color: "var(--icon-secondary)" }}
         onClick={() => navigate({ to: backTo })}
       />
       <h4 className={styles.title}>{title}</h4>

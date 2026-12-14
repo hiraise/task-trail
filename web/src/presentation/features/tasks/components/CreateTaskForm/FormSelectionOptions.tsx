@@ -12,17 +12,18 @@ interface SelectionFieldProps {
   /** A ready icon in place of `icon`, like the priority icon of the current value */
   iconNode?: ReactNode;
   placeholder: string;
-  /** Selected value; nothing selected — the hint */
-  value?: string;
+  /** Selected text or chips; nothing selected — the hint */
+  value?: ReactNode;
   invalid?: boolean;
   onClick: () => void;
 }
 
-/** A form field whose value is picked in a separate modal: assignee, project, priority. */
+/** A form field whose value is picked in a separate modal: assignee, project, priority, due date or labels. */
 export function SelectionField({
   icon,
   iconNode,
-  placeholder, value,
+  placeholder,
+  value,
   invalid,
   onClick,
 }: SelectionFieldProps) {

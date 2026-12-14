@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-21
-- **Affects:** `scripts/`, `.github/workflows/`, `server/.golangci.yml`, CLAUDE.md "Build and checks"
+- **Affects:** `scripts/`, `.github/workflows/`, `server/.golangci.yml`, AGENTS.md "Build and checks"
 
 ## Context
 

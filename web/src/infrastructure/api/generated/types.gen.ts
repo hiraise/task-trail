@@ -25,7 +25,7 @@ export type Password = string;
 
 export type Username = string;
 
-export type ErrorCode = 'UNAUTHENTICATED' | 'INVALID_CREDENTIALS' | 'FORBIDDEN' | 'NOT_FOUND' | 'VALIDATION_FAILED' | 'REGISTRATION_CLOSED' | 'WRONG_PASSWORD' | 'PASSWORD_SAME_AS_OLD' | 'LINK_INVALID' | 'INVITATION_ACCEPTED' | 'ASSIGNEE_NOT_MEMBER' | 'OWNER_CANNOT_LEAVE' | 'LAST_ADMIN' | 'PROJECT_KEY_TAKEN' | 'TASK_ARCHIVED' | 'PROJECT_ARCHIVED' | 'TASK_PARENT_INVALID' | 'COMMENT_EDIT_EXPIRED' | 'BOARD_PROJECT_UNAVAILABLE' | 'BOARD_MEMBER_UNAVAILABLE' | 'LABEL_NAME_TAKEN' | 'LABEL_UNAVAILABLE' | 'FILE_TOO_LARGE' | 'FILE_TYPE_NOT_ALLOWED' | 'MAIL_DISABLED' | 'MAIL_SEND_FAILED' | 'MAIL_CONNECTION_FAILED' | 'SECRET_REQUIRED' | 'INTERNAL';
+export type ErrorCode = 'UNAUTHENTICATED' | 'INVALID_CREDENTIALS' | 'FORBIDDEN' | 'NOT_FOUND' | 'VALIDATION_FAILED' | 'REGISTRATION_CLOSED' | 'WRONG_PASSWORD' | 'PASSWORD_SAME_AS_OLD' | 'LINK_INVALID' | 'INVITATION_ACCEPTED' | 'ASSIGNEE_NOT_MEMBER' | 'OWNER_CANNOT_LEAVE' | 'LAST_ADMIN' | 'PROJECT_KEY_TAKEN' | 'TASK_ARCHIVED' | 'TASK_RESOLVED' | 'PROJECT_ARCHIVED' | 'TASK_PARENT_INVALID' | 'COMMENT_EDIT_EXPIRED' | 'BOARD_PROJECT_UNAVAILABLE' | 'BOARD_MEMBER_UNAVAILABLE' | 'LABEL_NAME_TAKEN' | 'LABEL_UNAVAILABLE' | 'FILE_TOO_LARGE' | 'FILE_TYPE_NOT_ALLOWED' | 'MAIL_DISABLED' | 'MAIL_SEND_FAILED' | 'MAIL_CONNECTION_FAILED' | 'SECRET_REQUIRED' | 'INTERNAL';
 
 export type ApiError = {
     code: ErrorCode;
@@ -342,6 +342,10 @@ export type CreateTaskRequest = {
      * The parent in the same project (ADR-0036); absent or `null` — not a subtask.
      */
     parentId?: string | null;
+    /**
+     * Labels of the new task's project (ADR-0045); absent, empty or `null` — no labels.
+     */
+    labelIds?: Array<Uuid> | null;
 };
 
 export type UpdateTaskRequest = {
@@ -577,6 +581,13 @@ export type Board = {
      * The tasks `listBoardTasks` returns to the current user
      */
     tasksCount: number;
+};
+
+/**
+ * The JSON `data` of named board `changed` and `deleted` SSE events (ADR-0047)
+ */
+export type BoardEvent = {
+    boardId: Uuid;
 };
 
 /**
@@ -2017,11 +2028,11 @@ export type CreateTaskErrors = {
      */
     404: ApiError;
     /**
-     * `PROJECT_ARCHIVED` — the project is archived; `TASK_ARCHIVED` — the parent is archived
+     * `PROJECT_ARCHIVED` — the project is archived; `TASK_ARCHIVED` — the parent is archived; `TASK_RESOLVED` — the parent is resolved
      */
     409: ApiError;
     /**
-     * `ASSIGNEE_NOT_MEMBER`, `TASK_PARENT_INVALID` or `VALIDATION_FAILED`
+     * `ASSIGNEE_NOT_MEMBER`, `TASK_PARENT_INVALID`, `LABEL_UNAVAILABLE` — a label is unknown or of another project, or `VALIDATION_FAILED`
      */
     422: ApiError;
     /**
@@ -2134,7 +2145,7 @@ export type UpdateTaskErrors = {
      */
     404: ApiError;
     /**
-     * `TASK_ARCHIVED` — the task is archived; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027)
+     * `TASK_ARCHIVED` — the task or parent is archived; `TASK_RESOLVED` — the task or parent is resolved; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027, ADR-0044)
      */
     409: ApiError;
     /**
@@ -2177,7 +2188,7 @@ export type ChangeTaskStatusErrors = {
      */
     404: ApiError;
     /**
-     * `TASK_ARCHIVED` — the task is archived; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027)
+     * `TASK_ARCHIVED` — the task or parent is archived; `TASK_RESOLVED` — the task or parent is resolved; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027, ADR-0044)
      */
     409: ApiError;
     /**
@@ -2220,7 +2231,7 @@ export type ChangeTaskPriorityErrors = {
      */
     404: ApiError;
     /**
-     * `TASK_ARCHIVED` — the task is archived; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027)
+     * `TASK_ARCHIVED` — the task or parent is archived; `TASK_RESOLVED` — the task or parent is resolved; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027, ADR-0044)
      */
     409: ApiError;
     /**
@@ -2263,7 +2274,7 @@ export type ChangeTaskDueDateErrors = {
      */
     404: ApiError;
     /**
-     * `TASK_ARCHIVED` — the task is archived; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027)
+     * `TASK_ARCHIVED` — the task or parent is archived; `TASK_RESOLVED` — the task or parent is resolved; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027, ADR-0044)
      */
     409: ApiError;
     /**
@@ -2306,7 +2317,7 @@ export type ChangeTaskAssigneeErrors = {
      */
     404: ApiError;
     /**
-     * `TASK_ARCHIVED` — the task is archived; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027)
+     * `TASK_ARCHIVED` — the task or parent is archived; `TASK_RESOLVED` — the task or parent is resolved; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027, ADR-0044)
      */
     409: ApiError;
     /**
@@ -2349,7 +2360,7 @@ export type ChangeTaskParentErrors = {
      */
     404: ApiError;
     /**
-     * `TASK_ARCHIVED` — the task or the parent is archived; `PROJECT_ARCHIVED` — the project is archived (ADR-0027)
+     * `TASK_ARCHIVED` — the task or parent is archived; `TASK_RESOLVED` — the task or parent is resolved; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027, ADR-0044)
      */
     409: ApiError;
     /**
@@ -2427,7 +2438,7 @@ export type MoveTaskErrors = {
      */
     404: ApiError;
     /**
-     * `TASK_ARCHIVED` — the task is archived; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027)
+     * `TASK_ARCHIVED` — the task or parent is archived; `TASK_RESOLVED` — the task or parent is resolved; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027, ADR-0044)
      */
     409: ApiError;
     /**
@@ -2470,7 +2481,7 @@ export type SetTaskLabelsErrors = {
      */
     404: ApiError;
     /**
-     * `TASK_ARCHIVED` — the task is archived; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027)
+     * `TASK_ARCHIVED` — the task or parent is archived; `TASK_RESOLVED` — the task or parent is resolved; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027, ADR-0044)
      */
     409: ApiError;
     /**
@@ -2798,7 +2809,7 @@ export type UploadTaskAttachmentErrors = {
      */
     404: ApiError;
     /**
-     * `TASK_ARCHIVED` — the task is archived; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027)
+     * `TASK_ARCHIVED` — the task or parent is archived; `TASK_RESOLVED` — the task or parent is resolved; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027, ADR-0044)
      */
     409: ApiError;
     /**
@@ -2846,7 +2857,7 @@ export type DeleteTaskAttachmentErrors = {
      */
     404: ApiError;
     /**
-     * `TASK_ARCHIVED` — the task is archived; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027)
+     * `TASK_ARCHIVED` — the task or parent is archived; `TASK_RESOLVED` — the task or parent is resolved; `PROJECT_ARCHIVED` — its project or the target project is archived (ADR-0027, ADR-0044)
      */
     409: ApiError;
     /**
@@ -3047,6 +3058,41 @@ export type UpdateBoardResponses = {
 };
 
 export type UpdateBoardResponse = UpdateBoardResponses[keyof UpdateBoardResponses];
+
+export type StreamBoardEventsData = {
+    body?: never;
+    path: {
+        boardId: Uuid;
+    };
+    query?: never;
+    url: '/v1/boards/{boardId}/events';
+};
+
+export type StreamBoardEventsErrors = {
+    /**
+     * `UNAUTHENTICATED` — not signed in or the session has expired
+     */
+    401: ApiError;
+    /**
+     * `NOT_FOUND` — the resource does not exist or the user is not a member of its project
+     */
+    404: ApiError;
+    /**
+     * `INTERNAL` — server error
+     */
+    500: ApiError;
+};
+
+export type StreamBoardEventsError = StreamBoardEventsErrors[keyof StreamBoardEventsErrors];
+
+export type StreamBoardEventsResponses = {
+    /**
+     * Board event stream
+     */
+    200: string;
+};
+
+export type StreamBoardEventsResponse = StreamBoardEventsResponses[keyof StreamBoardEventsResponses];
 
 export type SetBoardProjectsData = {
     body: SetBoardProjectsRequest;

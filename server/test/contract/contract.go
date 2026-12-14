@@ -72,6 +72,7 @@ func load() (*Validator, error) {
 	// A file from GET /v1/files/{fileId} is of any type (`*/*` in the contract): otherwise kin-openapi cannot
 	// parse an unknown type such as image/png. JSON and other known types are parsed as before.
 	openapi3filter.RegisterBodyDecoder("*/*", openapi3filter.FileBodyDecoder)
+	openapi3filter.RegisterBodyDecoder("text/event-stream", openapi3filter.PlainBodyDecoder)
 	path, err := findContract()
 	if err != nil {
 		return nil, err
@@ -116,6 +117,15 @@ func (v *Validator) Check(t testing.TB, req *http.Request, rec *httptest.Respons
 	body, _ := io.ReadAll(res.Body)
 	if err := v.validate(req, res.StatusCode, res.Header, body); err != nil {
 		t.Errorf("%s %s → %d does not match the contract: %v", req.Method, req.URL.Path, res.StatusCode, err)
+	}
+}
+
+// CheckStream checks a finite capture of a streaming response against the same contract operation.
+// SSE frame syntax and event data are asserted separately by the stream test.
+func (v *Validator) CheckStream(t testing.TB, req *http.Request, status int, header http.Header, body []byte) {
+	t.Helper()
+	if err := v.validate(req, status, header, body); err != nil {
+		t.Errorf("%s %s → %d stream does not match the contract: %v", req.Method, req.URL.Path, status, err)
 	}
 }
 

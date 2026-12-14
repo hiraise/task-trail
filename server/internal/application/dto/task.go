@@ -20,6 +20,7 @@ type CreateTask struct {
 	DueDate *time.Time
 	// ParentID — the parent in the same project or nil (ADR-0036).
 	ParentID *string
+	LabelIDs []string
 }
 
 // TaskChanges is what to change in a task: Name if not nil; the description if DescriptionSet,

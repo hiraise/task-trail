@@ -23,6 +23,9 @@ func TestTaskStatuses(t *testing.T) {
 		if !s.ID.Valid() {
 			t.Errorf("%s is not in the set", s.ID)
 		}
+		if s.ID.IsResolved() != (s.ID == entity.StatusDone) {
+			t.Errorf("resolution of %s", s.ID)
+		}
 	}
 	want := []string{"open Открыта", "in_progress В работе", "in_review На проверке", "done Готово"}
 	if len(got) != len(want) {
@@ -37,10 +40,25 @@ func TestTaskStatuses(t *testing.T) {
 		if s.Valid() {
 			t.Errorf("%q is not a status", s)
 		}
+		if s.IsResolved() {
+			t.Errorf("%q is resolved", s)
+		}
 	}
 	entity.TaskStatuses()[0].Name = "испорчено"
 	if entity.TaskStatuses()[0].Name != "Открыта" {
 		t.Error("the status list changes from outside")
+	}
+}
+
+func TestTaskRequireUnresolved(t *testing.T) {
+	for _, status := range []entity.TaskStatus{entity.StatusOpen, entity.StatusInProgress, entity.StatusInReview} {
+		if err := (&entity.Task{Status: status}).RequireUnresolved(); err != nil {
+			t.Errorf("%s: %v", status, err)
+		}
+	}
+	err := (&entity.Task{ID: "task", Status: entity.StatusDone}).RequireUnresolved()
+	if !domain.HasCode(err, domain.TaskResolved) {
+		t.Fatalf("resolved task: %v", err)
 	}
 }
 
@@ -181,6 +199,7 @@ func TestTaskAttachTo(t *testing.T) {
 		"a subtask as the parent": {entity.Task{ID: "parent", ProjectID: "design", ParentID: &grand}, false, domain.TaskParentInvalid},
 		"a task with subtasks":    {entity.Task{ID: "parent", ProjectID: "design"}, true, domain.TaskParentInvalid},
 		"an archived parent":      {entity.Task{ID: "parent", ProjectID: "design", ArchivedAt: &archived}, false, domain.TaskArchived},
+		"a resolved parent":       {entity.Task{ID: "parent", ProjectID: "design", Status: entity.StatusDone}, false, domain.TaskResolved},
 	} {
 		task := &entity.Task{ID: "task", ProjectID: "design", UpdatedAt: taskTime}
 		if err := task.AttachTo(&c.parent, c.hasSubtasks, later); !domain.HasCode(err, c.code) || task.ParentID != nil || !task.UpdatedAt.Equal(taskTime) {

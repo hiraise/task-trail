@@ -2,13 +2,16 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
+import type { Label } from "@/domain/models/Label";
 import { getUserDisplayName } from "@/domain/models/User";
-import { FormFieldError, Input, PriorityIcon, SubmitButton, Textarea } from "@/presentation/shared";
+import type { LabelId, ProjectId } from "@/domain/types";
+import { FormFieldError, Input, LabelChip, PriorityIcon, SubmitButton, Textarea } from "@/presentation/shared";
 import { useGlobalModals } from "@/presentation/shared/hooks/useGlobalModals";
 import { ICONS } from "@/shared/config/icons";
 import { tasksTexts } from "@/shared/locales/tasks";
 import { formatDueDate } from "@/shared/utils/dueDate";
 
+import { useProjectLabels } from "../../../labels/hooks";
 import { useProject, useProjectMembers } from "../../../projects/hooks";
 import { useCreateTask } from "../../hooks";
 import { useCreateTaskFormStore } from "../../store/createTaskFormStore";
@@ -23,6 +26,24 @@ interface CreateTaskFormProps {
   onSubmit: () => void;
 }
 
+function useSelectedLabels(projectId: ProjectId | undefined, labelIds: LabelId[]) {
+  const { data: labels = [] } = useProjectLabels(projectId ?? "");
+
+  return labels.filter((label) => labelIds.includes(label.id));
+}
+
+function labelSelectionValue(labels: Label[]) {
+  if (labels.length === 0) return undefined;
+
+  return (
+    <span className={styles.labels}>
+      {labels.map((label) => (
+        <LabelChip key={label.id} label={label} />
+      ))}
+    </span>
+  );
+}
+
 export function CreateTaskForm({ onSubmit }: CreateTaskFormProps) {
   const store = useCreateTaskFormStore();
   const {
@@ -32,19 +53,27 @@ export function CreateTaskForm({ onSubmit }: CreateTaskFormProps) {
     statusId,
     priority,
     dueDate,
+    labelIds,
     setName,
     setDescription,
     setProjectId,
     setAssigneeId,
     setPriority,
     setDueDate,
+    setLabelIds,
   } = store;
-  const { showSelectAssignee, showSelectProject, showChangePriority, showChangeDueDate } =
-    useGlobalModals();
+  const {
+    showSelectAssignee,
+    showSelectProject,
+    showChangePriority,
+    showChangeDueDate,
+    showSelectLabels,
+  } = useGlobalModals();
   const { mutateAsync: createTask } = useCreateTask({ openTask: !statusId });
   const { data: project } = useProject(projectId);
   const { data: members } = useProjectMembers(projectId ?? "");
   const assignee = members?.find((member) => member.id === assigneeId);
+  const selectedLabels = useSelectedLabels(projectId, labelIds);
 
   const {
     register,
@@ -103,6 +132,12 @@ export function CreateTaskForm({ onSubmit }: CreateTaskFormProps) {
     if (selected !== undefined) setDueDate(selected ?? undefined);
   };
 
+  const handleSelectLabels = async () => {
+    const selected = await showSelectLabels({ projectId, labelIds });
+
+    if (selected) setLabelIds(selected);
+  };
+
   const submitHandler = async (values: CreateTaskFormData) => {
     // The project from an old draft may be unavailable now: the user left it or it was deleted
     if (!project) {
@@ -120,6 +155,7 @@ export function CreateTaskForm({ onSubmit }: CreateTaskFormProps) {
         statusId,
         priority,
         dueDate,
+        labelIds,
       });
       store.reset();
       onSubmit();
@@ -173,6 +209,12 @@ export function CreateTaskForm({ onSubmit }: CreateTaskFormProps) {
           placeholder={tasksTexts.dueDate}
           value={dueDate && formatDueDate(dueDate)}
           onClick={handleChangeDueDate}
+        />
+        <SelectionField
+          icon={ICONS.label}
+          placeholder={tasksTexts.labels}
+          value={labelSelectionValue(selectedLabels)}
+          onClick={handleSelectLabels}
         />
       </div>
       <SubmitButton type="submit" disabled={isSubmitting}>

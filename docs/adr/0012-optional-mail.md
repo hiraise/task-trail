@@ -6,7 +6,7 @@
 
 ## Context
 
-By principle 2 in [CLAUDE.md](../../CLAUDE.md), external services are optional, yet the server
+By principle 2 in [AGENTS.md](../../AGENTS.md), external services are optional, yet the server
 does not start without SMTP settings.
 
 ## Decision

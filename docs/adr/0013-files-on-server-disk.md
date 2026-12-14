@@ -7,7 +7,7 @@
 ## Context
 
 Avatars, and at stage 3 also attachments, need storage. The old API put files in S3, and for
-self-hosted that is one more service to install (principle 2 in [CLAUDE.md](../../CLAUDE.md)).
+self-hosted that is one more service to install (principle 2 in [AGENTS.md](../../AGENTS.md)).
 
 ## Decision
 

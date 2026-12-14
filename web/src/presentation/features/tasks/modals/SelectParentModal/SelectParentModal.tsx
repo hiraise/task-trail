@@ -10,7 +10,7 @@ import type { SelectParentProps } from "@/presentation/shared/hooks/useGlobalMod
 import { tasksTexts } from "@/shared/locales/tasks";
 import { TEXTS } from "@/shared/locales/texts";
 
-import { useProjectTasks, useTask } from "../../hooks";
+import { useProjectTasks, useTask, useTaskStatuses } from "../../hooks";
 
 import { parentCandidates } from "./parentCandidates";
 import styles from "./SelectParentModal.module.css";
@@ -25,6 +25,7 @@ export function SelectParentModal(props: BaseModalProps<Task>) {
   const { projectId, taskId } = useGlobalModalProps<SelectParentProps>() ?? { projectId: "", taskId: "" };
   const { data: tasks } = useProjectTasks(projectId);
   const { data: task } = useTask(taskId);
+  const { data: statuses } = useTaskStatuses();
   const [query, setQuery] = useState("");
   const isPhone = useDevice() === "mobile";
   const candidates = tasks && task ? parentCandidates(tasks, task, query) : undefined;
@@ -44,17 +45,22 @@ export function SelectParentModal(props: BaseModalProps<Task>) {
           {candidates?.length === 0 && (
             <p className={clsx("caption-reg", styles.empty)}>{tasksTexts.noParentCandidates}</p>
           )}
-          {candidates?.map((candidate) => (
-            <button
-              key={candidate.id}
-              type="button"
-              className={styles.row}
-              onClick={() => onClose(candidate)}
-            >
-              <span className={clsx("caption-reg", styles.key)}>{candidate.key}</span>
-              <span className="body-reg-2">{candidate.name}</span>
-            </button>
-          ))}
+          {candidates?.map((candidate) => {
+            const resolved = statuses?.find((status) => status.id === candidate.statusId)?.isResolved;
+
+            return (
+              <button
+                key={candidate.id}
+                type="button"
+                className={styles.row}
+                disabled={resolved}
+                onClick={() => onClose(candidate)}
+              >
+                <span className={clsx("caption-reg", styles.key)}>{candidate.key}</span>
+                <span className={clsx("body-reg-2", resolved && styles.resolved)}>{candidate.name}</span>
+              </button>
+            );
+          })}
         </div>
         {!isPhone && (
           <div className={styles.buttons}>

@@ -7,6 +7,6 @@
 .vscode/*
 !.vscode/tasks.json
 
-# Claude Code: скиллы проекта — в репозитории, личные настройки и worktree — нет
-.claude/*
-!.claude/skills/
+# AI agents: shared instructions and skills are tracked; tool-local settings are not
+.kimi-code/
+.claude/

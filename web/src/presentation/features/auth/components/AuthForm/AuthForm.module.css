@@ -29,6 +29,10 @@
   position: relative;
 }
 
+.passwordInput input {
+  padding-right: 64px;
+}
+
 .passwordToggle {
   position: absolute;
   top: 8px;

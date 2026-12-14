@@ -27,7 +27,12 @@ vi.mock("../../../projects/hooks", () => ({
 
 vi.mock("../../hooks", () => ({
   useSubtasks: () => ({ data: subtasks }),
-  useTaskStatuses: () => ({ data: [{ id: "open", name: "Открыта", isResolved: false }] }),
+  useTaskStatuses: () => ({
+    data: [
+      { id: "open", name: "Открыта", isResolved: false },
+      { id: "done", name: "Готово", isResolved: true },
+    ],
+  }),
   useCreateSubtask: () => ({ mutate: createSubtask, isPending: false }),
 }));
 
@@ -70,10 +75,29 @@ describe("TaskSubtasks", () => {
     expect(screen.getByRole("link", { name: /DS-13.*Строка TaskMeta/ })).toBeInTheDocument();
   });
 
+  it("strikes a resolved subtask name", () => {
+    subtasks = [
+      task({ id: "s1", key: "DS-13", name: "Решённая подзадача", parentId: "parent", statusId: "done" }),
+    ];
+
+    render(<TaskSubtasks task={task({ subtasksTotal: 1, subtasksDone: 1 })} readOnly={false} />);
+
+    expect(screen.getByText("Решённая подзадача").className).toMatch(/resolved/);
+  });
+
   it("the empty state, no add button for a read-only task", () => {
     render(<TaskSubtasks task={task()} readOnly />);
 
     expect(screen.getByText("Подзадач пока нет")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Добавить подзадачу" })).not.toBeInTheDocument();
+  });
+
+  it("keeps subtask links available for a read-only task", () => {
+    subtasks = [task({ id: "s1", key: "DS-13", name: "Строка TaskMeta", parentId: "parent" })];
+
+    render(<TaskSubtasks task={task({ subtasksTotal: 1 })} readOnly />);
+
+    expect(screen.getByRole("link", { name: /DS-13.*Строка TaskMeta/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Добавить подзадачу" })).not.toBeInTheDocument();
   });
 

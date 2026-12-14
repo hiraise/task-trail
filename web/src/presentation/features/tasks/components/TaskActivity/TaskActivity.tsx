@@ -26,7 +26,8 @@ interface TaskActivityProps {
 
 /**
  * The task feed (ADR-0028): comments and change history in one list, newest on top. An archived
- * task has no input and no comment menus (ADR-0027).
+ * task has no input and no comment menus (ADR-0027). A resolved task keeps ordinary comment actions
+ * (ADR-0044).
  */
 export function TaskActivity({ task, role }: TaskActivityProps) {
   const readOnly = isTaskArchived(task);

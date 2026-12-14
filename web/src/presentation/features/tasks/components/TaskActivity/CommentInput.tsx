@@ -1,6 +1,14 @@
 import { autoUpdate, flip, offset, size, useFloating } from "@floating-ui/react";
 import { AnimatePresence, motion as m } from "framer-motion";
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from "react";
 
 import type { ProjectMember } from "@/domain/models/ProjectMember";
 import { getUserDisplayName } from "@/domain/models/User";
@@ -50,7 +58,11 @@ export function CommentInput({
   // The caret to restore after a pick: React re-renders the value and the browser moves the caret to the end
   const pendingCaret = useRef<number | null>(null);
   const listId = useId();
-  const suggestions = useMentionSuggestions(value, caret, members);
+  const suggestionMembers = useMemo(
+    () => members.filter((member) => member.id !== me?.id),
+    [members, me?.id],
+  );
+  const suggestions = useMentionSuggestions(value, caret, suggestionMembers);
 
   const { refs, floatingStyles } = useFloating({
     open: suggestions.open,

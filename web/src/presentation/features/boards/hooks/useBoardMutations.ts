@@ -11,23 +11,14 @@ import { QUERY_KEYS } from "@/shared/constants/queryKeys";
 import { toastError } from "@/shared/errors/errorMessage";
 import { boardsTexts } from "@/shared/locales/boards";
 
+import { forgetBoard } from "./boardCache";
+
 // A board change answers with the board (ADR-0018): it goes into the cache, the list is refetched.
 // Its tasks depend on its projects and members — they are refetched too.
 function storeBoard(queryClient: QueryClient, board: Board, { tasksChanged = false } = {}) {
   queryClient.setQueryData(QUERY_KEYS.board.detail(board.id), board);
   queryClient.invalidateQueries({ queryKey: QUERY_KEYS.board.all });
   if (tasksChanged) queryClient.invalidateQueries({ queryKey: QUERY_KEYS.board.tasks(board.id) });
-}
-
-// The board is gone for the current user: back to "My boards", its cache is dropped.
-async function forgetBoard(
-  queryClient: QueryClient,
-  navigate: ReturnType<typeof useNavigate>,
-  boardId: BoardId,
-) {
-  await navigate({ to: ROUTES.boards, replace: true });
-  queryClient.removeQueries({ queryKey: QUERY_KEYS.board.detail(boardId) });
-  queryClient.invalidateQueries({ queryKey: QUERY_KEYS.board.all });
 }
 
 /** Creates a board and opens it. */
@@ -109,7 +100,8 @@ export function useLeaveBoard() {
     mutationFn: (boardId) => boardRepository.leave(boardId),
     onSuccess: async (_, boardId) => {
       toast.success(boardsTexts.left);
-      await forgetBoard(queryClient, navigate, boardId);
+      forgetBoard(queryClient, boardId);
+      await navigate({ to: ROUTES.boards, replace: true });
     },
     onError: (error) => toastError(error, boardsTexts.leaveFailed),
   });
@@ -124,7 +116,8 @@ export function useDeleteBoard() {
     mutationFn: (boardId) => boardRepository.delete(boardId),
     onSuccess: async (_, boardId) => {
       toast.success(boardsTexts.deleted);
-      await forgetBoard(queryClient, navigate, boardId);
+      forgetBoard(queryClient, boardId);
+      await navigate({ to: ROUTES.boards, replace: true });
     },
     onError: (error) => toastError(error, boardsTexts.deleteFailed),
   });

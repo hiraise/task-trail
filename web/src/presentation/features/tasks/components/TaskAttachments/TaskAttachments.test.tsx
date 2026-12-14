@@ -7,11 +7,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Attachment } from "@/domain/models/Attachment";
 import type { Task } from "@/domain/models/Task";
 import type { ProjectRole } from "@/domain/types";
-import { taskRepository } from "@/infrastructure/repositories";
+import { fileRepository, taskRepository } from "@/infrastructure/repositories";
+import { saveBlob } from "@/shared/utils/saveBlob";
 
 import { TaskAttachments } from "./TaskAttachments";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@/shared/utils/saveBlob", () => ({ saveBlob: vi.fn() }));
 vi.mock("@/infrastructure/repositories", () => ({
   taskRepository: { findAttachments: vi.fn(), uploadAttachment: vi.fn(), deleteAttachment: vi.fn() },
   fileRepository: { download: vi.fn() },
@@ -106,12 +108,29 @@ describe("TaskAttachments", () => {
     expect(taskRepository.uploadAttachment).toHaveBeenCalledWith("task", small);
   });
 
-  it("an archived task has no «Добавить файл»", async () => {
+  it("a read-only task has no «Добавить файл»", async () => {
     vi.mocked(taskRepository.findAttachments).mockResolvedValue([]);
 
     renderBlock("owner", true);
 
     expect(await screen.findByText("Файлов пока нет")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Добавить файл" })).not.toBeInTheDocument();
+  });
+
+  it("downloads a read-only task's file but does not offer deletion", async () => {
+    const user = userEvent.setup();
+    const file = attachment({});
+
+    vi.mocked(taskRepository.findAttachments).mockResolvedValue([file]);
+    vi.mocked(fileRepository.download).mockResolvedValue(new Blob(["image"]));
+    renderBlock("owner", true);
+
+    await user.click(await screen.findByRole("button", { name: /макет\.png/ }));
+    await waitFor(() => expect(fileRepository.download).toHaveBeenCalledWith("file"));
+    expect(saveBlob).toHaveBeenCalledWith(expect.any(Blob), "макет.png");
+
+    await user.click(screen.getByRole("button", { name: "Действия с файлом" }));
+    expect(screen.getByRole("menuitem", { name: "Скачать" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Удалить" })).not.toBeInTheDocument();
   });
 });

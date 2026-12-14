@@ -36,9 +36,9 @@ export interface SelectAssigneeProps {
 }
 
 export interface SelectLabelsProps {
-  /** Labels of this project (ADR-0035) */
-  projectId: ProjectId;
-  /** The task's labels now */
+  /** Labels of this project; without one the picker explains that labels require a project (ADR-0035) */
+  projectId?: ProjectId;
+  /** Current task or draft labels */
   labelIds: LabelId[];
 }
 

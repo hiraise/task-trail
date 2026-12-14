@@ -12,6 +12,7 @@ import { useGlobalModals } from "@/presentation/shared/hooks/useGlobalModals";
 import type { MenuItem } from "@/presentation/shared/ui/DropdownMenu";
 import { ICONS } from "@/shared/config/icons";
 import { tasksTexts } from "@/shared/locales/tasks";
+import { TEXTS } from "@/shared/locales/texts";
 import { formatDueDate, isOverdue } from "@/shared/utils/dueDate";
 
 import { useTask, useTaskActions } from "../../hooks";
@@ -89,15 +90,17 @@ function ParentLink({ parentId }: { parentId?: Task["parentId"] }) {
 
 /**
  * Task: status, key above the name, name, description and the fields (assignee, project, priority,
- * due date, labels) — each is changed in its own modal. An archived task is read-only: the archive tag
- * instead of the status, fields are not clickable (ADR-0027).
+ * due date, labels) — each is changed in its own modal. Archived and resolved tasks are read-only,
+ * except that a resolved task can change its status (ADR-0027, ADR-0044).
  */
 export function TaskInfo({ task, project, status, assignee, menuItems }: TaskInfoProps) {
   const { changeStatus, changePriority, changeDueDate, selectAssignee, selectLabels, selectProject } =
     useTaskActions(task);
+  const { showEditTask } = useGlobalModals();
   const archived = isTaskArchived(task);
-  // An archived task is read-only: its fields get no handler
-  const whenActive = (action: () => void) => (archived ? undefined : action);
+  const resolved = !!status?.isResolved;
+  const contentReadOnly = archived || resolved;
+  const whenActive = (action: () => void) => (contentReadOnly ? undefined : action);
 
   return (
     <div className={styles.info}>
@@ -107,7 +110,17 @@ export function TaskInfo({ task, project, status, assignee, menuItems }: TaskInf
           <div className={styles.title}>
             <ParentLink parentId={task.parentId} />
             <span className={clsx("caption-reg", styles.key)}>{task.key}</span>
-            <h2 className={styles.name}>{task.name}</h2>
+            <div className={styles.nameRow}>
+              <h2 className={styles.name}>{task.name}</h2>
+              <IconButton
+                type="button"
+                className={styles.editButton}
+                icon={ICONS.edit}
+                aria-label={TEXTS.tasks.edit}
+                disabled={contentReadOnly}
+                onClick={contentReadOnly ? undefined : () => showEditTask(task)}
+              />
+            </div>
           </div>
           {task.description && (
             <p className={clsx("body-reg-2", styles.description)}>{task.description}</p>

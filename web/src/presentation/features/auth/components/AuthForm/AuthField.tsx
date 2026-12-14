@@ -78,6 +78,7 @@ export function PasswordField({
           <IconButton
             icon={visible ? ICONS.hide : ICONS.show}
             size="32px"
+            style={{ color: "var(--icon-secondary)" }}
             type="button"
             aria-label={visible ? authTexts.hidePassword : authTexts.showPassword}
             onClick={() => setVisible((prev) => !prev)}

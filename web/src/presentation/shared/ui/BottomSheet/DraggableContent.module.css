@@ -5,7 +5,7 @@
   transform: translateX(-50%);
   width: 64px;
   height: 4px;
-  background: rgba(203, 203, 203, 1);
+  background: var(--handle-grey);
   border-radius: 2.5px;
   cursor: var(--cursor-type, grab);
   user-select: none;

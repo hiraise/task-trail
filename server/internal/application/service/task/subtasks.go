@@ -16,7 +16,7 @@ type ChangeParentService struct {
 
 func (s *ChangeParentService) Execute(ctx context.Context, userID, taskID string, parentID *string) (*entity.Task, error) {
 	e := s.editor
-	return e.edit(ctx, userID, taskID, nil, func(ctx context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
+	return e.edit(ctx, userID, taskID, nil, false, func(ctx context.Context, task *entity.Task, _ map[entity.ProjectID]*entity.Project, now time.Time) ([]*entity.TaskEvent, error) {
 		if equal(task.ParentID, (*entity.TaskID)(parentID)) {
 			return nil, nil
 		}

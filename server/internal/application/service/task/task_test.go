@@ -31,12 +31,14 @@ const (
 var now = time.Date(2026, 10, 21, 12, 0, 0, 0, time.UTC)
 
 type deps struct {
-	tx       *mocks.MockTxManager
-	projects *mocks.MockProjectRepository
-	members  *mocks.MockProjectMemberRepository
-	tasks    *mocks.MockTaskRepository
-	events   *mocks.MockTaskEventRepository
-	labels   *mocks.MockLabelRepository
+	tx           *mocks.MockTxManager
+	boardChanges *mocks.MockBoardChangePublisher
+	projects     *mocks.MockProjectRepository
+	members      *mocks.MockProjectMemberRepository
+	tasks        *mocks.MockTaskRepository
+	events       *mocks.MockTaskEventRepository
+	comments     *mocks.MockCommentRepository
+	labels       *mocks.MockLabelRepository
 	// attachments, files, storage and users — attachments of tasks (ADR-0037)
 	attachments *mocks.MockAttachmentRepository
 	files       *mocks.MockFileRepository
@@ -47,14 +49,22 @@ type deps struct {
 }
 
 func newModule(t *testing.T) (*task.TaskModule, *deps) {
+	return newModuleWithChanges(t, func(changes *mocks.MockBoardChangePublisher) {
+		changes.EXPECT().ProjectsChanged(txtest.OutsideTx, gomock.Any()).AnyTimes()
+	})
+}
+
+func newModuleWithChanges(t *testing.T, configure func(*mocks.MockBoardChangePublisher)) (*task.TaskModule, *deps) {
 	ctrl := gomock.NewController(t)
 	d := &deps{
-		tx:       mocks.NewMockTxManager(ctrl),
-		projects: mocks.NewMockProjectRepository(ctrl),
-		members:  mocks.NewMockProjectMemberRepository(ctrl),
-		tasks:    mocks.NewMockTaskRepository(ctrl),
-		events:   mocks.NewMockTaskEventRepository(ctrl),
-		labels:   mocks.NewMockLabelRepository(ctrl),
+		tx:           mocks.NewMockTxManager(ctrl),
+		boardChanges: mocks.NewMockBoardChangePublisher(ctrl),
+		projects:     mocks.NewMockProjectRepository(ctrl),
+		members:      mocks.NewMockProjectMemberRepository(ctrl),
+		tasks:        mocks.NewMockTaskRepository(ctrl),
+		events:       mocks.NewMockTaskEventRepository(ctrl),
+		comments:     mocks.NewMockCommentRepository(ctrl),
+		labels:       mocks.NewMockLabelRepository(ctrl),
 
 		attachments: mocks.NewMockAttachmentRepository(ctrl),
 		files:       mocks.NewMockFileRepository(ctrl),
@@ -63,16 +73,19 @@ func newModule(t *testing.T) (*task.TaskModule, *deps) {
 
 		notifications: mocks.NewMockNotificationRepository(ctrl),
 	}
+	configure(d.boardChanges)
 	clk := clock.New(now)
 	return task.New(task.Deps{
 		TxManager:    d.tx,
 		Clock:        clk,
+		BoardChanges: d.boardChanges,
 		ProjectRepo:  d.projects,
 		MemberRepo:   d.members,
 		TaskRepo:     d.tasks,
 		TaskFactory:  factory.NewTaskFactory(id.New(), clk),
 		EventRepo:    d.events,
 		EventFactory: factory.NewTaskEventFactory(id.New()),
+		CommentRepo:  d.comments,
 		LabelRepo:    d.labels,
 		UserRepo:     d.users,
 
@@ -349,6 +362,17 @@ func TestSetLabels(t *testing.T) {
 			t.Fatalf("err = %v", err)
 		}
 	})
+
+	t.Run("an unknown label", func(t *testing.T) {
+		module, d := newModule(t)
+		txtest.Expect(d.tx)
+		expectLock(d)
+		d.labels.EXPECT().ListByIDs(txtest.InTx, designID, []entity.LabelID{"a1", "f1"}).Return(nil, nil)
+		_, err := module.SetLabels.Execute(context.Background(), string(userID), string(taskID), []string{"a1", "f1"})
+		if !domain.HasCode(err, domain.LabelUnavailable) {
+			t.Fatalf("err = %v", err)
+		}
+	})
 }
 
 // A move to the task's own project changes nothing: no new number, the task stays as it was (ADR-0026).
@@ -381,38 +405,81 @@ func TestMoveToForeignProject(t *testing.T) {
 }
 
 // A project member creates a task under the project lock: the number comes from the project counter,
-// the status is open, the author is the member.
+// the status is open, the author is the member. Labels are linked before the event and notification.
 func TestCreateTask(t *testing.T) {
-	module, d := newModule(t)
-	txtest.Expect(d.tx)
-	ivan := string(ivanID)
-	gomock.InOrder(
-		d.projects.EXPECT().GetForUpdate(txtest.InTx, designID).Return(project(designID), nil),
-		d.members.EXPECT().Get(txtest.InTx, designID, userID).Return(member(designID, userID), nil),
-		d.members.EXPECT().Get(txtest.InTx, designID, ivanID).Return(member(designID, ivanID), nil),
-		d.projects.EXPECT().NextTaskNumber(txtest.InTx, designID).Return(3, nil),
-		d.tasks.EXPECT().Create(txtest.InTx, gomock.Any()).Return(nil),
-	)
-	events := d.expectEvents(1)
-	notifications := d.expectNotifications()
-	description := "Основная кнопка"
-	dueDate := entity.NewDueDate(2026, time.October, 30)
-	got, err := module.Create.Execute(context.Background(), string(userID),
-		dto.CreateTask{ProjectID: string(designID), Name: "Кнопка", Description: &description, AssigneeID: &ivan, Status: entity.StatusInProgress, DueDate: &dueDate})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.ID == "" || got.ProjectID != designID || got.Number != 3 || got.Key() != "DS-3" || got.Name != "Кнопка" || *got.Description != description ||
-		got.Status != entity.StatusInProgress || got.Priority != entity.PriorityNormal || got.AuthorID != userID || *got.AssigneeID != ivanID ||
-		!entity.SameDueDate(got.DueDate, &dueDate) || !got.CreatedAt.Equal(now) || !got.UpdatedAt.Equal(now) {
-		t.Fatalf("task: %+v", got)
-	}
-	if e := (*events)[0]; e.Kind != entity.EventCreated || e.TaskID != got.ID || e.ActorID != userID || !e.CreatedAt.Equal(now) {
-		t.Errorf("event %+v", e)
-	}
-	if n := *notifications; len(n) != 1 || n[0].Kind != entity.NotifyAssigned || n[0].UserID != ivanID || n[0].TaskID != got.ID ||
-		*n[0].ActorID != userID || !n[0].CreatedAt.Equal(now) {
-		t.Errorf("notifications %+v", n)
+	t.Run("with labels", func(t *testing.T) {
+		module, d := newModule(t)
+		txtest.Expect(d.tx)
+		ivan := string(ivanID)
+		ids := []entity.LabelID{"b1", "a1", "c1"}
+		ui := &entity.Label{ID: "b1", ProjectID: designID, Name: "ui"}
+		bug := &entity.Label{ID: "a1", ProjectID: designID, Name: "Баг"}
+		api := &entity.Label{ID: "c1", ProjectID: designID, Name: "API"}
+		var labeledTaskID entity.TaskID
+		gomock.InOrder(
+			d.projects.EXPECT().GetForUpdate(txtest.InTx, designID).Return(project(designID), nil),
+			d.members.EXPECT().Get(txtest.InTx, designID, userID).Return(member(designID, userID), nil),
+			d.members.EXPECT().Get(txtest.InTx, designID, ivanID).Return(member(designID, ivanID), nil),
+			d.projects.EXPECT().NextTaskNumber(txtest.InTx, designID).Return(3, nil),
+			d.tasks.EXPECT().Create(txtest.InTx, gomock.Any()).Return(nil),
+			d.labels.EXPECT().ListByIDs(txtest.InTx, designID, ids).Return([]*entity.Label{bug, ui, api}, nil),
+			d.labels.EXPECT().ReplaceForTask(txtest.InTx, gomock.Any(), ids).DoAndReturn(func(_ context.Context, id entity.TaskID, _ []entity.LabelID) error {
+				labeledTaskID = id
+				return nil
+			}),
+		)
+		events := d.expectEvents(1)
+		notifications := d.expectNotifications()
+		description := "Основная кнопка"
+		dueDate := entity.NewDueDate(2026, time.October, 30)
+		got, err := module.Create.Execute(context.Background(), string(userID),
+			dto.CreateTask{ProjectID: string(designID), Name: "Кнопка", Description: &description, AssigneeID: &ivan, Status: entity.StatusInProgress, DueDate: &dueDate, LabelIDs: []string{"b1", "a1", "c1"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.ID == "" || got.ProjectID != designID || got.Number != 3 || got.Key() != "DS-3" || got.Name != "Кнопка" || *got.Description != description ||
+			got.Status != entity.StatusInProgress || got.Priority != entity.PriorityNormal || got.AuthorID != userID || *got.AssigneeID != ivanID ||
+			!entity.SameDueDate(got.DueDate, &dueDate) || !got.CreatedAt.Equal(now) || !got.UpdatedAt.Equal(now) || labeledTaskID != got.ID {
+			t.Fatalf("task: %+v", got)
+		}
+		if len(got.Labels) != 3 || got.Labels[0].Name != "API" || got.Labels[1].Name != "ui" || got.Labels[2].Name != "Баг" {
+			t.Fatalf("labels: %+v", got.Labels)
+		}
+		if e := (*events)[0]; e.Kind != entity.EventCreated || e.TaskID != got.ID || e.ActorID != userID || !e.CreatedAt.Equal(now) {
+			t.Errorf("event %+v", e)
+		}
+		if n := *notifications; len(n) != 1 || n[0].Kind != entity.NotifyAssigned || n[0].UserID != ivanID || n[0].TaskID != got.ID ||
+			*n[0].ActorID != userID || !n[0].CreatedAt.Equal(now) {
+			t.Errorf("notifications %+v", n)
+		}
+	})
+
+	for _, c := range []struct {
+		name  string
+		found []*entity.Label
+	}{
+		{name: "unknown label"},
+		{name: "foreign label", found: []*entity.Label{{ID: "a1", ProjectID: designID, Name: "Баг"}}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			module, d := newModule(t)
+			txtest.Expect(d.tx)
+			ivan := string(ivanID)
+			ids := []string{"a1", "f1"}
+			gomock.InOrder(
+				d.projects.EXPECT().GetForUpdate(txtest.InTx, designID).Return(project(designID), nil),
+				d.members.EXPECT().Get(txtest.InTx, designID, userID).Return(member(designID, userID), nil),
+				d.members.EXPECT().Get(txtest.InTx, designID, ivanID).Return(member(designID, ivanID), nil),
+				d.projects.EXPECT().NextTaskNumber(txtest.InTx, designID).Return(3, nil),
+				d.tasks.EXPECT().Create(txtest.InTx, gomock.Any()).Return(nil),
+				d.labels.EXPECT().ListByIDs(txtest.InTx, designID, []entity.LabelID{"a1", "f1"}).Return(c.found, nil),
+			)
+			_, err := module.Create.Execute(context.Background(), string(userID),
+				dto.CreateTask{ProjectID: string(designID), Name: "Кнопка", AssigneeID: &ivan, LabelIDs: ids})
+			if !domain.HasCode(err, domain.LabelUnavailable) {
+				t.Fatalf("err = %v", err)
+			}
+		})
 	}
 }
 
@@ -501,6 +568,108 @@ func TestGetTaskNotMember(t *testing.T) {
 	}
 }
 
+func resolvedTask(projectID entity.ProjectID) *entity.Task {
+	t := stored(projectID, nil)
+	t.Status = entity.StatusDone
+	return t
+}
+
+// The shared guards reject content changes, while comments keep their ordinary rules (ADR-0044).
+func TestResolvedTaskIsReadOnly(t *testing.T) {
+	t.Run("edit", func(t *testing.T) {
+		module, d := newModule(t)
+		txtest.Expect(d.tx)
+		d.tasks.EXPECT().Get(txtest.InTx, taskID).Return(resolvedTask(designID), nil).Times(2)
+		d.projects.EXPECT().GetForUpdate(txtest.InTx, designID).Return(project(designID), nil)
+		d.members.EXPECT().Get(txtest.InTx, designID, userID).Return(member(designID, userID), nil)
+		name := "Другая"
+		_, err := module.Update.Execute(context.Background(), string(userID), string(taskID), dto.TaskChanges{Name: &name})
+		if !domain.HasCode(err, domain.TaskResolved) {
+			t.Fatalf("%v", err)
+		}
+	})
+
+	t.Run("comment delete", func(t *testing.T) {
+		module, d := newModule(t)
+		commentID := entity.CommentID("a3c41369-7455-49f4-a5c7-9dd43f13b368")
+		txtest.Expect(d.tx)
+		d.tasks.EXPECT().Get(txtest.InTx, taskID).Return(resolvedTask(designID), nil).Times(2)
+		d.projects.EXPECT().GetForUpdate(txtest.InTx, designID).Return(project(designID), nil)
+		d.members.EXPECT().Get(txtest.InTx, designID, userID).Return(member(designID, userID), nil)
+		d.comments.EXPECT().Get(txtest.InTx, commentID).Return(&entity.Comment{ID: commentID, TaskID: taskID, AuthorID: userID}, nil)
+		d.comments.EXPECT().Delete(txtest.InTx, commentID).Return(nil)
+		if err := module.DeleteComment.Execute(context.Background(), string(userID), string(taskID), string(commentID)); err != nil {
+			t.Fatal(err)
+		}
+	})
+
+	t.Run("attachment delete", func(t *testing.T) {
+		module, d := newModule(t)
+		txtest.Expect(d.tx)
+		d.tasks.EXPECT().Get(txtest.InTx, taskID).Return(resolvedTask(designID), nil).Times(2)
+		d.projects.EXPECT().GetForUpdate(txtest.InTx, designID).Return(project(designID), nil)
+		d.members.EXPECT().Get(txtest.InTx, designID, userID).Return(member(designID, userID), nil)
+		err := module.DeleteAttachment.Execute(context.Background(), string(userID), string(taskID), "file")
+		if !domain.HasCode(err, domain.TaskResolved) {
+			t.Fatalf("%v", err)
+		}
+	})
+
+	t.Run("upload preflight", func(t *testing.T) {
+		module, d := newModule(t)
+		d.tasks.EXPECT().Get(txtest.OutsideTx, taskID).Return(resolvedTask(designID), nil)
+		d.members.EXPECT().Get(txtest.OutsideTx, designID, userID).Return(member(designID, userID), nil)
+		_, err := module.UploadAttachment.Execute(context.Background(), string(userID), string(taskID), dto.Upload{Name: "a.txt", Content: []byte("a")})
+		if !domain.HasCode(err, domain.TaskResolved) {
+			t.Fatalf("%v", err)
+		}
+	})
+}
+
+func TestReopenResolvedTask(t *testing.T) {
+	for _, status := range []entity.TaskStatus{entity.StatusOpen, entity.StatusInProgress, entity.StatusInReview} {
+		t.Run(string(status), func(t *testing.T) {
+			module, d := newModule(t)
+			txtest.Expect(d.tx)
+			d.tasks.EXPECT().Get(txtest.InTx, taskID).Return(resolvedTask(designID), nil).Times(2)
+			d.projects.EXPECT().GetForUpdate(txtest.InTx, designID).Return(project(designID), nil)
+			d.members.EXPECT().Get(txtest.InTx, designID, userID).Return(member(designID, userID), nil)
+			d.tasks.EXPECT().Update(txtest.InTx, gomock.Any()).Return(nil)
+			events := d.expectEvents(1)
+			got, err := module.ChangeStatus.Execute(context.Background(), string(userID), string(taskID), status)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Status != status || !got.UpdatedAt.Equal(now) {
+				t.Fatalf("reopened task: %+v", got)
+			}
+			e := (*events)[0]
+			if e.Kind != entity.EventStatusChanged || e.ActorID != userID || e.FromStatus == nil || *e.FromStatus != entity.StatusDone ||
+				e.ToStatus == nil || *e.ToStatus != status || !e.CreatedAt.Equal(now) {
+				t.Fatalf("reopen event: %+v", e)
+			}
+		})
+	}
+
+	t.Run("done again", func(t *testing.T) {
+		module, d := newModule(t)
+		storedTask := resolvedTask(designID)
+		before := storedTask.UpdatedAt
+		txtest.Expect(d.tx)
+		d.tasks.EXPECT().Get(txtest.InTx, taskID).Return(storedTask, nil).Times(2)
+		d.projects.EXPECT().GetForUpdate(txtest.InTx, designID).Return(project(designID), nil)
+		d.members.EXPECT().Get(txtest.InTx, designID, userID).Return(member(designID, userID), nil)
+		d.tasks.EXPECT().Update(txtest.InTx, storedTask).Return(nil)
+		got, err := module.ChangeStatus.Execute(context.Background(), string(userID), string(taskID), entity.StatusDone)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Status != entity.StatusDone || !got.UpdatedAt.Equal(before) {
+			t.Fatalf("done again: %+v", got)
+		}
+	})
+}
+
 func archivedProject(id entity.ProjectID) *entity.Project {
 	p := project(id)
 	at := now.Add(-time.Minute)
@@ -515,6 +684,13 @@ func archivedTask(projectID entity.ProjectID) *entity.Task {
 	return t
 }
 
+func archivedResolvedTask(projectID entity.ProjectID) *entity.Task {
+	t := resolvedTask(projectID)
+	at := now.Add(-time.Minute)
+	t.ArchivedAt = &at
+	return t
+}
+
 // An archived task or a task of an archived project does not change (ADR-0027): 409, nothing is written.
 func TestArchivedTaskIsReadOnly(t *testing.T) {
 	for name, c := range map[string]struct {
@@ -522,8 +698,9 @@ func TestArchivedTaskIsReadOnly(t *testing.T) {
 		project *entity.Project
 		code    domain.ErrorCode
 	}{
-		"archived task":    {archivedTask(designID), project(designID), domain.TaskArchived},
-		"archived project": {stored(designID, nil), archivedProject(designID), domain.ProjectArchived},
+		"archived task":          {archivedTask(designID), project(designID), domain.TaskArchived},
+		"archived resolved task": {archivedResolvedTask(designID), project(designID), domain.TaskArchived},
+		"archived project":       {stored(designID, nil), archivedProject(designID), domain.ProjectArchived},
 	} {
 		t.Run(name, func(t *testing.T) {
 			module, d := newModule(t)
@@ -593,12 +770,18 @@ func TestSetTaskArchived(t *testing.T) {
 		!got.ArchivedAt.Equal(now) || !got.UpdatedAt.Equal(now) {
 		t.Fatalf("archive: %+v, %v", got, err)
 	}
+	if got, err := run(t, resolvedTask(designID), project(designID), true); err != nil || got.ArchivedAt == nil || got.Status != entity.StatusDone {
+		t.Fatalf("archive resolved: %+v, %v", got, err)
+	}
 	if got, err := run(t, archivedTask(designID), project(designID), true); err != nil || !got.ArchivedAt.Equal(now.Add(-time.Minute)) ||
 		!got.UpdatedAt.Equal(now.Add(-time.Hour)) {
 		t.Fatalf("archive again: %+v, %v", got, err)
 	}
 	if got, err := run(t, archivedTask(designID), project(designID), false); err != nil || got.ArchivedAt != nil || !got.UpdatedAt.Equal(now) {
 		t.Fatalf("restore: %+v, %v", got, err)
+	}
+	if got, err := run(t, archivedResolvedTask(designID), project(designID), false); err != nil || got.ArchivedAt != nil || got.Status != entity.StatusDone {
+		t.Fatalf("restore resolved: %+v, %v", got, err)
 	}
 	if _, err := run(t, archivedTask(designID), archivedProject(designID), false); !domain.HasCode(err, domain.ProjectArchived) {
 		t.Fatalf("restore in an archived project: %v", err)
@@ -621,6 +804,9 @@ func TestDeleteArchived(t *testing.T) {
 	}
 	if err := run(t, archivedTask(designID), project(designID)); err != nil {
 		t.Fatalf("archived task: %v", err)
+	}
+	if err := run(t, resolvedTask(designID), project(designID)); err != nil {
+		t.Fatalf("resolved task: %v", err)
 	}
 	if err := run(t, stored(designID, nil), archivedProject(designID)); !domain.HasCode(err, domain.ProjectArchived) {
 		t.Fatalf("archived project: %v", err)

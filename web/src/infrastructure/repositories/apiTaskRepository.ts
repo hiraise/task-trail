@@ -42,7 +42,7 @@ const createTaskRepository = (http: HttpClient): TaskRepository => ({
   findStatuses: async () =>
     (await http.get<TaskStatus[]>(API_ROUTES.TASK_STATUSES)).map(toTaskStatus),
 
-  create: async ({ projectId, name, description, assigneeId, statusId, priority, dueDate, parentId }) => {
+  create: async ({ projectId, name, description, assigneeId, statusId, priority, dueDate, parentId, labelIds }) => {
     const body: CreateTaskRequest = {
       projectId,
       name,
@@ -52,6 +52,7 @@ const createTaskRepository = (http: HttpClient): TaskRepository => ({
       ...(priority && { priority }),
       ...(dueDate && { dueDate }),
       ...(parentId && { parentId }),
+      labelIds,
     };
 
     return toTask(await http.post<Task>(API_ROUTES.TASKS, body));
