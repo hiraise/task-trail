@@ -43,7 +43,7 @@ Its artboards are:
 - **G:** G1 «Dark semantic tokens», G2 «Labels, statuses, accents».
 
 The approved dark values and contrast measurements are in G1/G2: surfaces, text, icons, borders,
-shadows, overlays, priorities, all eight label pairs and the semantic tokens introduced in step 08.
+shadows, overlays, priorities, all eight label pairs and the shared semantic component tokens.
 `LogoMark.svg` is a new 24 × 24 icon-only service mark for the collapsed drawer. There are no new
 shared components or dark illustration variants: `task.png`, `project.png`, `board.png`, `search.png`,
 `nothing-found.svg`, `hero.png`, `password-recovery-image.png` and `notifications-empty.svg` keep the
@@ -75,7 +75,7 @@ Variables only, do not repeat values — `scripts/rules.mjs` checks this (ADR-00
 
 | What | Where | Key points |
 | --- | --- | --- |
-| Backgrounds, icons, borders, shadows | `web/src/styles/globals.css` | page — `--bg-secondary`, card — `--bg-card` and `--shade-01`, field and the «Отменить» button — `--bg-secondary`, form block in a card — `--bg-primary`, dark button — `--bg-primary-contrast` |
+| Backgrounds, icons, borders, shadows | `web/src/styles/globals.css` | page — `--bg-secondary`, card — `--bg-card` and `--shade-01`, field and the «Отменить» button — `--bg-secondary`, form block in a card — `--bg-primary`, dark button — `--bg-primary-contrast`, fixed profile artwork — `--hero-bg` and `--hero-text` in both themes |
 | Shared overlays and states | `web/src/styles/globals.css` | bottom sheet — `--overlay-bg-sheet`, dialog — `--overlay-bg-dialog`, small kanban shadow — `--shade-03`, critical icon hover — `--icon-critical-hover`, avatar placeholder — `--avatar-placeholder-bg`, transparent animated background — `--bg-transparent` |
 | Text and font | `web/src/styles/text.css` | font — `var(--font-family)` (Manrope); text `--text-primary`, label and explanation — `--text-secondary`, description in a modal — `--text-tertiary`, error — `--text-critical` |
 | Badges | `--bg-accent-yellow` — admin, `--bg-accent-blue` — member, `--bg-accent-green` — on, `--bg-secondary` — off and «Архив» (`ArchiveTag`) | |

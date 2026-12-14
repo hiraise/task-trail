@@ -50,6 +50,7 @@ func (r *boardRoutes) events(c *gin.Context) {
 		return
 	}
 	userID := r.userID(c)
+	// Subscribe before the access check so deletion or member removal between them closes this stream too.
 	events, cancel := r.eventSubscriber.Subscribe(entity.BoardID(boardID), entity.UserID(userID))
 	defer cancel()
 	if _, err := r.services.Get.Execute(c, userID, boardID); err != nil {
