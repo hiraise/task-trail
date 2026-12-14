@@ -16,8 +16,8 @@ in [AGENTS.md](../AGENTS.md), step-by-step plans — in `docs/plans/`
   ([ADR-0038](adr/0038-notifications.md)), mentions in comments with member suggestions after «@»
   ([ADR-0039](adr/0039-comment-mentions.md)). Plans of finished stages are deleted
   ([ADR-0041](adr/0041-delete-finished-stage-plans.md)).
-  Next — [stage 4](plans/stage-4/README.md), step 09 (dark theme).
-  Steps 01–08 and 10–12 were done on 2026-12-11; step 13 is done (2026-12-14): the resolved-task contract and transactional server guard, read-only web detail with
+  Next — [stage 4](plans/stage-4/README.md), step 14: final acceptance and stage cleanup. Steps 01–09
+  and 10–12 were done on 2026-12-11; step 13 is done (2026-12-14): the resolved-task contract and transactional server guard, read-only web detail with
   reopen history, consistent resolved card/row names, disabled resolved parent candidates and atomic
   kanban drop eligibility are covered by tests. Task creation accepts project `labelIds`; the web form
   selects and creates labels, keeps them in the draft, clears them on a project change and sends them in
@@ -27,7 +27,9 @@ in [AGENTS.md](../AGENTS.md), step-by-step plans — in `docs/plans/`
   reads update the list and badge optimistically with exact rollback, Read all uses the total unread
   count, and comment suggestions exclude the current user for both new and edited comments. Shared overlays,
   shadows, icon colors and avatar/logo SVGs use semantic tokens with zero fixed CSS component colors;
-  light rendering is unchanged and no theme selector is exposed yet. The authenticated board SSE stream
+  light rendering is unchanged. An early bootstrap script, provider and profile selector now resolve
+  system, light and dark themes without an account API; Sonner and every semantic token follow the resolved
+  theme, OS changes apply only in system mode, and tests cover all label-pair contrasts. The authenticated board SSE stream
   uses bounded non-blocking subscriptions, flushes retry, invalidation and heartbeat frames, and expires after
   10 minutes. Board-visible task, project, membership, label and profile mutations publish post-commit hints
   to affected boards; moves cover old and new projects, removed members disconnect, and deletion delivers
@@ -67,7 +69,7 @@ in [AGENTS.md](../AGENTS.md), step-by-step plans — in `docs/plans/`
    of all screens first (step 0, ADR-0025).
 5. **Stage 4 — in progress for release 1.0.2.** Resolved-task workflow, UI and notification fixes,
    labels at creation, dark theme and open-board SSE. The [plan](plans/stage-4/README.md) has approved
-   mockups and accepted ADR-0044…0047 and 0049; step 09 is next, and steps 10–13 are done.
+   mockups and accepted ADR-0044…0047 and 0049; step 14 is next, and steps 01–13 are done.
 
 There is no mobile app; the web client is adaptive. Also planned:
 

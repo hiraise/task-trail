@@ -4,3 +4,4 @@ export * from "./EmailNotificationsSwitch";
 export * from "./ImageCropper";
 export * from "./PersonalDataForm";
 export * from "./ProfileHero";
+export * from "./ThemeSelector";

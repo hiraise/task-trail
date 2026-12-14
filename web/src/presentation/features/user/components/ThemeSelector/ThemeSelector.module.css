@@ -1,0 +1,11 @@
+.group {
+  min-width: 0;
+  border: none;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}

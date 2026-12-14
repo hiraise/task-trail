@@ -1,6 +1,8 @@
 @import url("../styles/text.css");
 
 :root {
+  color-scheme: light;
+
   --background: rgb(255, 255, 255);
   --foreground: rgb(0, 0, 0);
   --grey: rgb(235, 235, 235);
@@ -82,6 +84,89 @@
   --border-secondary: rgba(251, 251, 251, 1);
   --border-secondary-2: rgba(245, 245, 245, 1);
   --border-accent: rgba(181, 207, 248, 1);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --background: #17181c;
+  --foreground: #f4f4f5;
+  --grey: #383a42;
+  --grey-70: rgba(255, 255, 255, 0.7);
+  --dark-grey: #ececf1;
+  --btn-primary: #ececf1;
+  --txt-grey: rgba(244, 244, 245, 0.65);
+  --icon-grey: #a9abb4;
+
+  --handle-grey: #60626c;
+  --overlay-bg: rgba(0, 0, 0, 0.72);
+  --overlay-bg-sheet: rgba(0, 0, 0, 1);
+  --overlay-bg-dialog: rgba(0, 0, 0, 0.64);
+  --email-bg: #24252b;
+  --avatar-bg: #454750;
+  --avatar-placeholder-bg: #454750;
+  --checkbox: #a9abb4;
+  --dropdown-border: #3a3c45;
+  --dropdown-shaddow: rgba(0, 0, 0, 0.35);
+
+  --border: rgba(255, 255, 255, 0.12);
+
+  --shade-01: 0px 0px 24px 0px rgba(0, 0, 0, 0.2);
+  --shade-02: 0px 0px 16px 0px rgba(0, 0, 0, 0.35);
+  --shade-03: 0 0 8px 0 rgba(0, 0, 0, 0.24);
+
+  --bg-primary-contrast: #ececf1;
+  --bg-primary-contrast-hover: #d6d7de;
+  --bg-primary: #1b1c21;
+  --bg-secondary: #24252b;
+  --bg-secondary-2: #2b2c33;
+  --bg-tertiary: #34363e;
+  --bg-card: #1e1f24;
+  --bg-transparent: rgba(30, 31, 36, 0);
+  --bg-accent-yellow: #4a3c1f;
+  --bg-accent-blue: #223b5e;
+  --bg-accent-green: #214a36;
+
+  --icon-primary: #f4f4f5;
+  --icon-primary-contrast: #202127;
+  --icon-secondary: #a9abb4;
+  --icon-tertiary: #d0d1d8;
+  --icon-critical: #ff8a80;
+  --icon-critical-hover: #ffaaa3;
+  --icon-accent: #9dbcf9;
+
+  --priority-urgent: #ff8a80;
+  --priority-high: #f2ad66;
+  --priority-low: #9dbcf9;
+
+  --label-gray-bg: #383a42;
+  --label-gray-text: #d4d5db;
+  --label-red-bg: #512e32;
+  --label-red-text: #ffb4ab;
+  --label-orange-bg: #513924;
+  --label-orange-text: #ffc48a;
+  --label-yellow-bg: #4c411f;
+  --label-yellow-text: #f4df8a;
+  --label-green-bg: #274737;
+  --label-green-text: #a9e4bb;
+  --label-teal-bg: #204543;
+  --label-teal-text: #9de2dc;
+  --label-blue-bg: #293e60;
+  --label-blue-text: #b8d2ff;
+  --label-purple-bg: #41335d;
+  --label-purple-text: #d9c5ff;
+
+  --border-critical: #ff8a80;
+  --border-secondary: #24252b;
+  --border-secondary-2: #2b2c33;
+  --border-accent: #47668f;
+
+  --text-primary: #f4f4f5;
+  --text-primary-contrast: #202127;
+  --text-secondary: #a9abb4;
+  --text-tertiary: #d0d1d8;
+  --text-accent: #9dbcf9;
+  --text-critical: #ff8a80;
 }
 
 :root:has(.no-doc-scroll) {

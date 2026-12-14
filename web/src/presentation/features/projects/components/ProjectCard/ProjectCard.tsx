@@ -1,5 +1,3 @@
-import { useState } from "react";
-
 import { isProjectArchived, type Project } from "@/domain/models/Project";
 import { ArchiveTag, HighlightedText, MembersAvatarList } from "@/presentation/shared";
 import { useProjectMembers } from "@/presentation/shared/hooks";
@@ -16,32 +14,18 @@ interface ProjectCardProps {
 export function ProjectCard({ project, highlight }: ProjectCardProps) {
   const { data: members = [] } = useProjectMembers(project.id);
 
-  const [isHovered, setIsHovered] = useState(false);
-
-  const textColor = isHovered ? "var(--text-primary-contrast)" : "var(--text-primary)";
-  const bgColor = isHovered ? "var(--bg-primary-contrast)" : "var(--bg-secondary-2)";
-  const titleStyle = { color: textColor };
-  const textStyle = { color: textColor, opacity: isHovered ? 0.6 : 1 };
-
   return (
-    <div
-      className={styles.cardContainer}
-      style={{ backgroundColor: bgColor }}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
+    <div className={styles.cardContainer}>
       <div className={styles.cardTextWrapper}>
         {isProjectArchived(project) && <ArchiveTag />}
-        <h4 style={titleStyle}>
+        <h4 className={styles.title}>
           <HighlightedText text={project.name} highlight={highlight} />
         </h4>
-        <p className="body-reg-2" style={textStyle}>
-          {project.description}
-        </p>
+        <p className="body-reg-2">{project.description}</p>
       </div>
       <div className={styles.infoWrapper}>
         {members.length > 0 && (
-          <MembersAvatarList users={members} bgColor={bgColor} variant="standard" />
+          <MembersAvatarList users={members} bgColor="var(--card-background)" variant="standard" />
         )}
         <span className="caption-reg">{pluralizeTasks(project.tasksCount)}</span>
       </div>

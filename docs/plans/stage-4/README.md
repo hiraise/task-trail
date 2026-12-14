@@ -35,7 +35,7 @@ from mention suggestions is a UI bug fix, so those items need no new ADR.
 | [06](06-layout-input-logo-fixes.md) | done | Browser-local width preference, password suffix and collapsed service mark |
 | [07](07-notifications-mentions.md) | done | Optimistic notification reading and no self suggestions |
 | [08](08-semantic-color-preparation.md) | done | Token-only colors with unchanged light rendering |
-| [09](09-dark-theme.md) | next | Complete browser-local dark theme |
+| [09](09-dark-theme.md) | done | Complete browser-local dark theme |
 | [10](10-server-board-sse-stream.md) | done | Authenticated SSE endpoint, bounded hub and proof event |
 | [11](11-server-board-sse-publication.md) | done | Post-commit publication for every board-visible change |
 | [12](12-web-board-sse.md) | done | EventSource synchronization and session recovery |

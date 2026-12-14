@@ -27,7 +27,8 @@
 }
 
 .notifications,
-.appearance {
+.appearance,
+.interface {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -76,7 +77,6 @@
     display: none;
   }
 
-  /* The notifications block follows the forms and carries the bottom padding of the card */
   .forms {
     display: flex;
     flex-direction: column;
@@ -89,7 +89,7 @@
     padding: 0 24px;
   }
 
-  .appearance {
+  .interface {
     padding-bottom: 24px;
   }
 
@@ -99,7 +99,8 @@
 
   /* The same box as the inline forms (FormLayout.module.css) */
   .notificationsBox,
-  .appearanceBox {
+  .appearanceBox,
+  .interfaceBox {
     padding: 20px;
     border-radius: 12px;
     background-color: var(--bg-primary);
