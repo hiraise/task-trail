@@ -83,6 +83,7 @@ export function useBoardEvents(boardId: BoardId, { enabled }: UseBoardEventsOpti
 
     async function recover() {
       try {
+        // Keep repository errors distinct: checkAuthStatusUseCase also turns network failures into logged-out state.
         await userRepository.getCurrentUser();
         if (disposed) return;
         await boardRepository.findById(boardId);
